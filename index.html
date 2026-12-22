@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Arkyn</title>
 <meta name="description" content="kyn's little corner of the internet, with an anonymous message box.">
-<meta name="theme-color" content="#efece6">
+<meta name="theme-color" content="#0d3323">
 <meta property="og:title" content="Arkyn">
 <meta property="og:description" content="kyn's little corner of the internet, with an anonymous message box.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%231c1c1e'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23e0303f'/%3E%3C/svg%3E">
@@ -32,6 +32,11 @@
     --paper-dim: rgba(28,28,30,0.55);
     --line: rgba(28,28,30,0.15);
     --accent:#3f5a72;
+    /* christmas hero: deep fir at the top, a lighter pine at the bottom edge,
+       then a fade band (--kv-fade tall) that melts into the paper colour */
+    --pine-top:#0d3323;
+    --pine-bottom:#1b5a3a;
+    --kv-fade:48vh;
     --serif-en: 'EB Garamond', Georgia, serif;
     --serif-jp: 'Noto Serif JP', serif;
     --sans: Helvetica, Arial, sans-serif;
@@ -56,7 +61,7 @@
   #kv{
     position:relative; width:100%; height:100vh; overflow:hidden;
     display:flex; align-items:stretch;
-    background: var(--ink); /* placeholder fill until a real hero image goes in */
+    background: linear-gradient(180deg, var(--pine-top) 0%, #14472f 55%, var(--pine-bottom) 100%);
   }
   /* drifting dust: a quiet echo of the fireflies in the flower bed at the
      other end of the page (drawn by heroDust() in the script below) */
@@ -66,7 +71,7 @@
   }
   #kv .scrim{
     position:absolute; inset:0;
-    background: linear-gradient(100deg, rgba(20,20,22,0.55) 0%, rgba(20,20,22,0.1) 45%, transparent 65%);
+    background: linear-gradient(100deg, rgba(4,24,15,0.5) 0%, rgba(4,24,15,0.08) 45%, transparent 65%);
   }
 
   nav.side{
@@ -195,7 +200,7 @@
   /* "currently playing": a single quiet line floating just above "Bulacan" */
   .kv-onair .np{
     position:absolute; left:0; bottom:100%; margin-bottom:10px;
-    display:flex; align-items:center; gap:8px;
+    display:flex; align-items:center; gap:8px; width:max-content;
     max-width:min(380px, calc(100vw - 48px)); white-space:nowrap;
     font-family:var(--sans); font-size:12px; letter-spacing:0.06em;
     opacity:0; visibility:hidden; transform:translateY(4px);
@@ -207,7 +212,6 @@
   .kv-onair .np-text{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .kv-onair .np [data-lang]{ display:none; }
   .kv-onair .np [data-lang].active{ display:inline; }
-  .kv-onair .clock{ opacity:0.55; margin-left:10px; font-family:var(--sans); font-size:11px; letter-spacing:0.12em; }
 
   .kv-jp-caption{
     position:absolute; top:60px; right:80px; z-index:5;
@@ -222,9 +226,18 @@
      naturally scrolls away once #intro ends. */
   #intro{
     position:relative; background:var(--paper);
-    padding-top:14vh;
+    /* the first --kv-fade of this section is the green -> paper fade below the
+       hero, so the text starts once the fade is nearly done */
+    padding-top:calc(var(--kv-fade) - 10vh);
+  }
+  #intro::before{
+    content:''; position:absolute; top:0; left:0; right:0; height:var(--kv-fade);
+    z-index:1; pointer-events:none;
+    background:linear-gradient(to bottom,
+      var(--pine-bottom) 0%, #3f805c 25%, #86b394 50%, #c3d8c6 75%, var(--paper) 100%);
   }
   #intro .eyebrow{
+    position:relative; z-index:5;
     text-align:center; font-size:12px; letter-spacing:0.2em; color:var(--paper-dim);
     margin-bottom:60px;
   }
@@ -257,16 +270,15 @@
   }
   #intro .prose p.callout{ font-size:24px; margin-top:20vh; margin-bottom:20vh; }
 
-  /* the pinned strip's own label. It sits in the empty tail of .prose, which
-     lines it up with the photos at the one moment they are actually in focus,
-     and above the scrim (z-index 5, same as the other intro text) so the paper
-     wash behind it can't fade the words. */
+  /* pinned label for the ASCII art strip below .prose. Sits above the scrim
+     and tracks at z-index 6 so the label stays readable over the clear strip. */
   #intro .strip-caption{
-    position:relative; z-index:5;
+    position:relative; z-index:6;
     display:flex; align-items:center; justify-content:center; gap:20px;
-    max-width:640px; margin:0 auto; padding:0 30px 20vh;
+    max-width:640px; margin:0 auto; padding:0 30px 18vh;
     font-size:12px; letter-spacing:0.2em; color:var(--paper-dim);
     text-align:center;
+    pointer-events:none;
   }
   #intro .strip-caption .rule{
     height:1px; flex:1 1 40px; max-width:140px;
@@ -276,47 +288,184 @@
     background:linear-gradient(to left, rgba(28,28,30,0), rgba(28,28,30,0.3));
   }
 
-  /* decorative marquee, pinned at a fixed spot on screen behind the whole
-     #intro section. Doesn't move up/down with the text — only drifts
-     sideways on its own clock. Blur is controlled by scroll progress via JS:
-     very blurred while you're near the top of the intro text, gradually
-     sharpens as you approach the end of the section. */
+  /* ASCII / canvas art gallery strip, pinned behind #intro. Starts softly
+     blurred while you read through the intro text, then sharpens into focus
+     at the bottom so you can hover any piece to enlarge it and click to open
+     it fullscreen. */
   .marquee-layer{
     position:absolute; inset:0; z-index:0; pointer-events:none;
     /* NOTE: no overflow:hidden here — an ancestor with overflow:hidden
-       becomes the sticky containment box instead of the real viewport,
-       which is why the images were unsticking early / getting left behind. */
+       becomes the sticky containment box instead of the real viewport. */
   }
+  .marquee-layer.interactive{ z-index:4; }
   .marquee-layer .pin{
     position:sticky; top:0; height:100vh; overflow:hidden;
     display:flex; align-items:center; justify-content:center;
   }
   .marquee-layer .scrim{
-    position:absolute; inset:0; z-index:2;
-    background: rgba(239,236,230, var(--scrim-opacity, 0.6)); /* paper-tint wash, not a dark overlay — keeps black text legible regardless of what's behind it */
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background: rgba(239,236,230, var(--scrim-opacity, 0.6));
   }
   .marquee-layer .track{
-    display:flex; align-items:center; gap:24px;
-    animation: drift 40s linear infinite; /* passive, on its own clock — not scroll-linked */
+    position:relative; z-index:1;
+    display:flex; align-items:center; gap:28px;
+    animation: drift 46s linear infinite;
     filter: blur(var(--marquee-blur, 22px));
     will-change: transform, filter;
-    /* opacity ONLY. A transition on transform/filter here is what caused the
-       stutter/"gap" right at the loop restart — it fights the running drift
-       animation. Opacity is safe: it's a separate compositor property. */
     transition: opacity 0.6s ease;
   }
-  /* .ph is both the grey placeholder box AND the frame each photo loads
-     into — the manifest swaps the boxes for <img class="ph">, so the size,
-     radius and hairline frame below apply to both without changing anything */
-  .marquee-layer .track .ph{
-    height:42vh; width:32vh; flex:0 0 auto; border-radius:2px;
-    background: rgba(28,28,30,0.08);
-    border: 1px solid rgba(28,28,30,0.12);
-    display:block; object-fit:cover;
+  .marquee-layer.interactive .track:hover{
+    animation-play-state: paused;
+  }
+  /* cards inside the strip: live art pieces (.is-live) and blank placeholders (.is-blank) */
+  .marquee-layer .track .art-card{
+    position:relative;
+    height:44vh; width:34vh; flex:0 0 auto;
+    border-radius:6px;
+    overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:0; margin:0;
+    font:inherit; color:inherit;
+    background:rgba(28,28,30,0.035);
+    border:1px dashed rgba(28,28,30,0.22);
+    pointer-events:none;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.3s ease;
+  }
+  .marquee-layer .track .art-card.is-live{
+    background:#0b2a2a;
+    border:1px solid rgba(28,28,30,0.28);
+    box-shadow:0 10px 28px rgba(0,0,0,0.16);
+    appearance:none; -webkit-appearance:none;
+    cursor:zoom-in;
+  }
+  .marquee-layer.interactive .track .art-card.is-live{
+    pointer-events:auto;
+    z-index:3;
+  }
+  .marquee-layer.interactive .track .art-card.is-live:hover,
+  .marquee-layer.interactive .track .art-card.is-live:focus-visible{
+    transform:scale(1.18);
+    box-shadow:0 26px 56px rgba(6,24,22,0.34);
+    border-color:rgba(242,240,234,0.65);
+    z-index:10;
+    outline:none;
+  }
+  .art-card .art-mount{
+    position:absolute; inset:0;
+    pointer-events:none;
+  }
+  .art-card .art-meta{
+    position:absolute; left:0; right:0; bottom:0;
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+    padding:26px 14px 12px;
+    background:linear-gradient(to top, rgba(4,18,18,0.78) 0%, rgba(4,18,18,0) 100%);
+    color:#f2f0ea;
+    font-family:var(--sans);
+    font-size:11px; letter-spacing:0.12em;
+    opacity:0; transform:translateY(6px);
+    transition:opacity 0.28s ease, transform 0.28s ease;
+    pointer-events:none;
+  }
+  .art-card .art-meta .art-hint{
+    font-size:10px; opacity:0.7; letter-spacing:0.08em;
+  }
+  .marquee-layer.interactive .track .art-card.is-live:hover .art-meta,
+  .marquee-layer.interactive .track .art-card.is-live:focus-visible .art-meta{
+    opacity:1; transform:none;
+  }
+  .art-card .art-index{
+    position:absolute; top:11px; left:13px;
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:10px; letter-spacing:0.14em;
+    color:rgba(28,28,30,0.42);
+    pointer-events:none;
+  }
+  .art-card.is-live .art-index{
+    color:rgba(242,240,234,0.65);
+    text-shadow:0 1px 4px rgba(0,0,0,0.45);
+  }
+  .art-card.is-blank .art-blank-label{
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:11px; letter-spacing:0.16em;
+    color:rgba(28,28,30,0.32);
+    user-select:none;
+  }
+  @media (max-width:760px){
+    .marquee-layer .track .art-card{ height:36vh; width:28vh; }
+    .marquee-layer.interactive .track .art-card.is-live:hover,
+    .marquee-layer.interactive .track .art-card.is-live:focus-visible{
+      transform:scale(1.08);
+    }
+    .art-card .art-meta{ opacity:1; transform:none; padding:22px 10px 9px; font-size:10px; }
   }
   @keyframes drift{
     from{ transform:translateX(0); }
     to{ transform:translateX(-50%); } /* strip is duplicated once, so -50% = seamless loop */
+  }
+
+  /* fullscreen ASCII / canvas art viewer */
+  #artFullscreen{
+    position:fixed; inset:0; z-index:98;
+    background:#061a1a;
+    opacity:0; visibility:hidden; pointer-events:none;
+    transform:scale(0.985);
+    transition:opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+               transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+               visibility 0s 0.35s;
+  }
+  #artFullscreen.open{
+    opacity:1; visibility:visible; pointer-events:auto;
+    transform:scale(1);
+    transition:opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+               transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+               visibility 0s 0s;
+  }
+  #artFsMount{
+    position:absolute; inset:0;
+  }
+  .art-fs-bar{
+    position:absolute; left:0; right:0; top:0; z-index:3;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:calc(18px + env(safe-area-inset-top, 0px)) 24px 20px;
+    background:linear-gradient(to bottom, rgba(4,18,18,0.55) 0%, rgba(4,18,18,0) 100%);
+    pointer-events:none;
+  }
+  .art-fs-title{
+    color:#f2f0ea;
+    font-family:var(--sans);
+    font-size:12px; letter-spacing:0.16em;
+    text-transform:lowercase;
+  }
+  .art-fs-title span{
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    opacity:0.6; margin-right:10px;
+  }
+  .art-fs-close{
+    pointer-events:auto;
+    border:1px solid rgba(242,240,234,0.42);
+    border-radius:999px;
+    background:rgba(5,25,25,0.58);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    color:#f2f0ea;
+    font-family:var(--sans);
+    font-size:12px; letter-spacing:0.12em;
+    padding:8px 16px;
+    cursor:pointer;
+    transition:background 0.2s ease, border-color 0.2s ease;
+  }
+  .art-fs-close:hover{
+    background:rgba(242,240,234,0.16);
+    border-color:rgba(242,240,234,0.75);
+  }
+  .art-fs-hint{
+    position:absolute; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px));
+    transform:translateX(-50%); z-index:3;
+    font-family:var(--sans); font-size:11px; letter-spacing:0.14em;
+    color:rgba(242,240,234,0.58);
+    pointer-events:none;
+    white-space:nowrap;
   }
 
   footer{
@@ -357,33 +506,33 @@
     background:var(--paper);
     padding: 16vh 6vw 18vh;
   }
-  #contact .eyebrow, #projects .eyebrow{
+  #contact .eyebrow{
     text-align:center; text-transform:uppercase;
     font-size:12px; letter-spacing:0.2em; color:var(--paper-dim);
     margin-bottom: 9vh;
   }
-  #contact .grid, #projects .grid{
+  #contact .grid{
     max-width:1040px; margin:0 auto;
     display:grid;
     grid-template-columns: minmax(190px, 0.8fr) 1.5fr;
     gap: 56px 72px;
     align-items:start;
   }
-  #contact .field-label, #projects .field-label{
+  #contact .field-label{
     text-transform:uppercase;
     font-size:11px; letter-spacing:0.22em; color:var(--paper-dim);
     margin-bottom: 28px;
   }
-  #contact .statement, #projects .statement{
+  #contact .statement{
     font-family:var(--serif-jp); font-size:19px; line-height:2.1;
     color:var(--ink); margin:0;
   }
-  #contact .statement.en, #projects .statement.en{
+  #contact .statement.en{
     font-family:var(--serif-en); font-style:italic; font-size:18px;
   }
 
   /* each row is one link: the whole line is clickable */
-  #contact .row, #projects .row{
+  #contact .row{
     display:grid; grid-template-columns: 150px 1fr; gap:20px;
     align-items:baseline;
     padding: 22px 4px;
@@ -391,29 +540,18 @@
     text-decoration:none; color:inherit;
     transition: background 0.25s;
   }
-  #contact .rows .row:last-child, #projects .rows .row:last-child{ border-bottom: 1px solid var(--line); }
-  #contact .platform, #projects .platform{ font-size:13px; letter-spacing:0.06em; color:var(--ink); }
-  #contact .handle, #projects .handle{
+  #contact .rows .row:last-child{ border-bottom: 1px solid var(--line); }
+  #contact .platform{ font-size:13px; letter-spacing:0.06em; color:var(--ink); }
+  #contact .handle{
     font-size:13px; letter-spacing:0.06em; color:var(--paper-dim);
     transition: color 0.25s;
   }
-  #contact .row:hover, #projects .row:hover{ background: rgba(28,28,30,0.035); }
-  #contact .row:hover .handle, #projects .row:hover .handle{ color:var(--accent); }
+  #contact .row:hover{ background: rgba(28,28,30,0.035); }
+  #contact .row:hover .handle{ color:var(--accent); }
   /* the Discord row isn't a link (usernames aren't linkable), so it shouldn't
      pretend to be one on hover */
   /* the Discord row copies the username when clicked */
   #contact .row.copy{ cursor:copy; }
-
-  /* ---- log (prototype): same ruled rows, but they aren't links ---- */
-  #projects{ position:relative; z-index:5; background:var(--paper); padding:16vh 6vw 4vh; min-height:0; }
-  #projects .eyebrow{ margin-bottom:9vh; }
-  #projects .row.static{ cursor:default; }
-  #projects .row.static:hover{ background:none; }
-  #projects .platform{ color:var(--paper-dim); font-variant-numeric:tabular-nums; }
-  #projects .handle, #projects .row.static:hover .handle{ color:var(--ink); }
-  #projects .note{ font-family:var(--serif-en); font-style:italic; font-size:14px; color:var(--paper-dim); margin:22px 4px 0; }
-
-
 
   /* ---- anonymous message box (sits under the contact links) ---- */
   #contact .board{ margin-top: 14vh; }
@@ -529,13 +667,11 @@
   }
 
   /* "look here" dot in the flower's red: on the nav link and the box's label */
-  nav.side a[href="#board"]::after,
   #board .field-label::before{
     content:''; display:inline-block; width:6px; height:6px; border-radius:50%;
     background:#e0303f; vertical-align:1px;
     animation: ping 2.6s ease-out infinite;
   }
-  nav.side a[href="#board"]::after{ margin-left:12px; }
   #board .field-label::before{ margin-right:10px; }
   @keyframes ping{
     0%   { box-shadow:0 0 0 0 rgba(224,48,63,0.55); }
@@ -571,9 +707,8 @@
 
   @media (max-width: 760px){
     #contact{ padding: 12vh 7vw 14vh; }
-    #contact .grid, #projects .grid{ grid-template-columns: 1fr; gap: 44px; }
-    #contact .row, #projects .row{ grid-template-columns: 1fr; gap: 6px; }
-    #projects{ padding: 12vh 7vw 2vh; }
+    #contact .grid{ grid-template-columns: 1fr; gap: 44px; }
+    #contact .row{ grid-template-columns: 1fr; gap: 6px; }
 
     /* the full side nav would sit on top of the text on a phone, so only the
        message-box link stays, tucked in above "Bulacan" */
@@ -594,8 +729,10 @@
 
   @media (prefers-reduced-motion: reduce){
     .kv-onair .np{ transition:none; }
+    #artFullscreen{ transition:none; }
+    .marquee-layer .track .art-card{ transition:none; }
     .marquee-layer .track{ animation:none; transition:none; }
-    nav.side a[href="#board"]::after, #board .field-label::before,
+    #board .field-label::before,
     #contact .surprise .drip{ animation:none; }
     .hold-button{ transition: border-color 0.25s ease; transform:none !important; }
     .hold-button__fill{ clip-path:inset(0); opacity:0; transition: opacity var(--hb-release) ease; }
@@ -613,8 +750,7 @@
      the viewport, so the flower stays perfectly framed the whole way down
      while you scroll through this runway, and it is fully grown and fully
      bloomed by the time you reach the bottom of the page. ---- */  #flowerBed{
-    /* has to outrank #projects (z-index 5) or that section's opaque paper
-       background paints a hard rectangle straight through the fade */
+    /* sits above the paper sections so the fade is not clipped */
     position:relative; z-index:7;
     height:200vh;
     pointer-events:none;
@@ -661,6 +797,598 @@
   @media (max-width: 760px){
     #flowerBed footer{ bottom:44px; }
   }
+
+  /* ---------------- SNOW ----------------
+     Two fixed, click-through layers (a plain-JS port of React Bits' PixelSnow
+     is at the bottom of the page). White snow lives over the green hero, icy
+     blue snow over the paper sections, and each is masked to its own region.
+     They sit under the pinned chrome (z 30+) and under the flower stage
+     (#flowerBed, z 7), so the night fades the snow out before the flowers. */
+  .snow-layer{
+    position:fixed; inset:0; z-index:6;
+    pointer-events:none; overflow:hidden;
+  }
+  .snow-layer .pixel-snow-canvas{
+    position:absolute; inset:0; display:block; width:100%; height:100%;
+  }
+  #snowHero{
+    -webkit-mask-image:linear-gradient(to bottom, #000 var(--m1, 100vh), transparent var(--m2, 100vh));
+            mask-image:linear-gradient(to bottom, #000 var(--m1, 100vh), transparent var(--m2, 100vh));
+  }
+  #snowPage{
+    -webkit-mask-image:linear-gradient(to bottom, transparent var(--m1, 100vh), #000 var(--m2, 100vh));
+            mask-image:linear-gradient(to bottom, transparent var(--m1, 100vh), #000 var(--m2, 100vh));
+  }
+
+  /* ---------------- CHRISTMAS TREE OVERLAY ----------------
+     Styled after espupi/index.html (deep evergreen backdrop, warm cream paper
+     cards, red accents, homepage EB Garamond serif font, twinkling lights, washi tape).
+     Scoped strictly inside #xmasView / #xmasModal so the main site stays intact. */
+  .xmas-tab{
+    position:fixed; right:0; top:50%; transform:translateY(-50%);
+    z-index:42;
+    display:flex; flex-direction:column; align-items:center; gap:7px;
+    padding:12px 9px 12px 11px;
+    border:1px solid rgba(242,240,234,0.28);
+    border-right:0;
+    border-radius:12px 0 0 12px;
+    background:rgba(13,51,35,0.42);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    color:#f2f0ea;
+    font-family:var(--sans);
+    font-size:10px; letter-spacing:0.16em; text-transform:lowercase;
+    cursor:pointer;
+    transition:color 0.35s ease, background 0.35s ease, border-color 0.35s ease, transform 0.25s ease, opacity 0.3s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .xmas-tab:hover{ transform:translateY(-50%) translateX(-3px); }
+  .xmas-tab svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .xmas-tab .xmas-tab-label{ writing-mode:vertical-rl; transform:rotate(180deg); line-height:1; }
+  .xmas-tab.dark{
+    color:var(--ink);
+    background:rgba(239,236,230,0.68);
+    border-color:rgba(28,28,30,0.18);
+  }
+  body.xmas-open .xmas-tab{ opacity:0; pointer-events:none; }
+  @media (max-width:760px){
+    .xmas-tab{ padding:10px 7px 10px 9px; font-size:9px; gap:5px; }
+  }
+
+  #xmasBackdrop{
+    position:fixed; inset:0; z-index:78;
+    background:rgba(8,19,14,0.58);
+    opacity:0; pointer-events:none;
+    transition:opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.xmas-open #xmasBackdrop{ opacity:1; pointer-events:auto; }
+  body.xmas-dragging #xmasBackdrop{ transition:none; }
+
+  #xmasView{
+    --xm-bg:#12251d;
+    --xm-bg2:#0d1b15;
+    --xm-paper:#fbf6e9;
+    --xm-paper2:#fcf6e8;
+    --xm-edge:#e8dec6;
+    --xm-ink:#3c3a46;
+    --xm-mute:#7d7986;
+    --xm-red:#c4313f;
+    --xm-red-dark:#a52f3b;
+    --xm-pine:#2f6b4f;
+    --xm-gold:#e3b95c;
+    --xm-ring:#e3b95c;
+    --xm-hand:var(--serif-en);
+    position:fixed; inset:0; z-index:80;
+    overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    transform:translate3d(100%, 0, 0);
+    transition:transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.65s;
+    box-shadow:-18px 0 48px rgba(0,0,0,0.45);
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 24%, rgba(47,107,79,0.38) 0%, transparent 72%),
+      linear-gradient(180deg, var(--xm-bg) 0%, var(--xm-bg2) 100%);
+    color:#f6efe0;
+    font-family:var(--xm-hand);
+    font-size:17px;
+    line-height:1.45;
+    visibility:hidden;
+    will-change:transform;
+  }
+  body.xmas-open #xmasView{
+    transform:translate3d(0, 0, 0);
+    visibility:visible;
+    transition:transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0s;
+  }
+  body.xmas-dragging #xmasView{
+    transition:none;
+    visibility:visible;
+  }
+  #xmasView::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:0;
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,0.65) 1.3px, transparent 2.4px),
+      radial-gradient(circle, rgba(255,255,255,0.45) 1px, transparent 2px),
+      radial-gradient(circle, rgba(255,244,214,0.45) 1.1px, transparent 2.1px);
+    background-size:90px 90px, 140px 140px, 190px 190px;
+    background-position:0 0, 42px 60px, 18px 96px;
+    opacity:0.45;
+    animation:xmasSnowDrift 18s linear infinite;
+  }
+  @keyframes xmasSnowDrift{
+    to{ background-position:0 90px, 42px 200px, 18px 286px; }
+  }
+  #xmasView button, #xmasView input, #xmasView textarea{ font-family:var(--xm-hand); }
+  #xmasView :focus-visible{ outline:2px solid var(--xm-gold); outline-offset:3px; }
+
+  .xmas-lights{
+    position:sticky; top:0; left:0; right:0;
+    z-index:6; pointer-events:none;
+    height:34px; overflow:visible;
+    background:linear-gradient(180deg, rgba(18,37,29,0.9) 0%, rgba(18,37,29,0) 100%);
+  }
+  .xmas-lights svg{ display:block; width:100%; height:36px; overflow:visible; }
+  .xmas-lights .wire{ fill:none; stroke:#3f5f4e; stroke-width:1.6; }
+  .xmas-lights .bulb{
+    fill:var(--c);
+    filter:drop-shadow(0 0 4px var(--c));
+    animation:xmasTwk 2.6s ease-in-out infinite;
+  }
+  @keyframes xmasTwk{ 50%{ opacity:0.38; } }
+
+  .xmas-inner{
+    position:relative; z-index:2;
+    max-width:1040px; margin:0 auto;
+    padding:4px 20px calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .xmas-topbar{
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+    gap:12px; margin:4px 0 22px;
+  }
+  .xmas-back{
+    justify-self:start;
+    display:inline-flex; align-items:center; gap:6px;
+    border:1.6px solid rgba(246,239,224,0.3);
+    background:rgba(18,37,29,0.45);
+    color:#f6efe0;
+    border-radius:999px;
+    padding:6px 15px 6px 11px;
+    font-size:16px; line-height:1;
+    cursor:pointer;
+    transition:background 0.2s, border-color 0.2s, transform 0.15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .xmas-back:hover{ background:rgba(246,239,224,0.12); border-color:rgba(246,239,224,0.55); transform:translateX(-2px); }
+  .xmas-back svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+  .xmas-heading{ text-align:center; }
+  .xmas-heading h2{
+    margin:0; font-size:clamp(26px, 4vw, 36px); font-weight:400; font-style:italic;
+    line-height:1.1; color:#f6efe0; letter-spacing:0.02em;
+    text-shadow:0 2px 12px rgba(0,0,0,0.3);
+  }
+  .xmas-heading p{
+    margin:4px 0 0; font-size:16px; color:#c9d6cb; line-height:1.25;
+  }
+
+  .xmas-count-pill{
+    justify-self:end;
+    display:inline-flex; align-items:center; gap:6px;
+    padding:5px 13px;
+    border:1.5px solid rgba(227,185,92,0.45);
+    border-radius:999px;
+    background:rgba(227,185,92,0.1);
+    color:#f6efe0;
+    font-size:15px; line-height:1.1;
+    white-space:nowrap;
+  }
+  .xmas-count-pill b{ font-weight:400; color:var(--xm-gold); }
+
+  .xmas-stage{
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:32px;
+    align-items:start;
+  }
+  @media (max-width:860px){
+    .xmas-topbar{ grid-template-columns:auto 1fr auto; margin-bottom:14px; }
+    .xmas-heading h2{ font-size:24px; }
+    .xmas-heading p{ font-size:14px; }
+    .xmas-count-pill{ font-size:13px; padding:4px 10px; }
+    .xmas-stage{ grid-template-columns:1fr; gap:28px; }
+  }
+
+  /* ---- tree area ---- */
+  .xmas-tree-wrap{
+    position:relative;
+    display:flex; flex-direction:column; align-items:center;
+    padding:8px 8px 16px;
+  }
+  .xmas-tree-svg{
+    width:min(440px, 100%);
+    height:auto;
+    display:block;
+    overflow:visible;
+    filter:drop-shadow(0 18px 28px rgba(0,0,0,0.4));
+  }
+  .xmas-star{
+    transform-box:fill-box; transform-origin:center;
+    animation:xmasStarGlow 3.2s ease-in-out infinite;
+  }
+  @keyframes xmasStarGlow{
+    0%,100%{ filter:drop-shadow(0 0 6px rgba(240,194,90,0.75)); transform:scale(1); }
+    50%{ filter:drop-shadow(0 0 14px rgba(240,194,90,1)); transform:scale(1.06); }
+  }
+  .xmas-orn{
+    cursor:pointer;
+    transform-box:fill-box; transform-origin:top center;
+    transition:filter 0.18s ease, transform 0.18s ease;
+    -webkit-tap-highlight-color:transparent;
+    animation:xmasSway 4.2s ease-in-out infinite;
+  }
+  .xmas-orn:hover, .xmas-orn:focus-visible{
+    filter:drop-shadow(0 0 9px rgba(255,244,200,0.95));
+    outline:none;
+  }
+  .xmas-orn:hover .orn-shape{ transform:scale(1.16); }
+  .xmas-orn .orn-shape{ transform-box:fill-box; transform-origin:center; transition:transform 0.18s ease; }
+  @keyframes xmasSway{
+    0%,100%{ transform:rotate(-2.2deg); }
+    50%{ transform:rotate(2.2deg); }
+  }
+  .xmas-orn.is-new .orn-shape{ animation:xmasPop 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes xmasPop{
+    0%{ transform:scale(0); }
+    65%{ transform:scale(1.24); }
+    100%{ transform:scale(1); }
+  }
+  .xmas-tree-hint{
+    margin:10px 0 0;
+    text-align:center;
+    font-size:16px; font-style:italic;
+    color:#c9d6cb;
+    min-height:24px;
+  }
+  .xmas-tree-actions{
+    margin-top:8px;
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center;
+  }
+  .xmas-mini-btn{
+    border:1.5px solid rgba(201,214,203,0.38);
+    background:rgba(18,37,29,0.45);
+    color:#e6eee8;
+    border-radius:999px;
+    padding:5px 14px;
+    font-size:15px; line-height:1.15;
+    cursor:pointer;
+    transition:background 0.2s, border-color 0.2s;
+  }
+  .xmas-mini-btn:hover{ background:rgba(246,239,224,0.12); border-color:rgba(246,239,224,0.6); }
+
+  /* ---- espupi-style notebook composer ---- */
+  .xmas-cover{
+    position:relative;
+    background-color:var(--xm-red-dark);
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.045) 0 2px, transparent 2px 6px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,0.06) 0 2px, transparent 2px 6px);
+    border-radius:10px 18px 18px 10px;
+    padding:12px 12px 12px 14px;
+    box-shadow:0 22px 42px rgba(0,0,0,0.45);
+    max-width:410px;
+    width:100%;
+    justify-self:center;
+  }
+  .xmas-rings{
+    position:absolute; left:-7px; top:0; bottom:0; width:20px; z-index:4; pointer-events:none;
+  }
+  .xmas-rings i{
+    position:absolute; left:0; width:20px; height:7px; border-radius:7px;
+    background:var(--xm-ring); box-shadow:inset 0 -1px 0 rgba(0,0,0,0.22);
+    transform:rotate(-8deg);
+  }
+  .xmas-ribbon{
+    position:absolute; right:36px; bottom:-24px; width:15px; height:36px;
+    background:var(--xm-pine);
+    clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    pointer-events:none;
+  }
+  .xmas-paper{
+    position:relative;
+    background:var(--xm-paper2);
+    color:var(--xm-ink);
+    border-radius:4px 10px 10px 4px;
+    padding:26px 22px 22px 28px;
+    box-shadow:inset 0 0 0 1px #eadfc6, 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .xmas-tape{
+    position:absolute; width:74px; height:20px; opacity:0.88; pointer-events:none;
+    clip-path:polygon(0 0, 100% 0, 98% 25%, 100% 50%, 98% 75%, 100% 100%, 0 100%, 2% 75%, 0 50%, 2% 25%);
+  }
+  .xmas-tape.cane{ background:repeating-linear-gradient(135deg, #d24a55 0 7px, #fbf4ee 7px 14px); }
+  .xmas-tape.pine{ background:repeating-linear-gradient(135deg, #3d7a5c 0 7px, #5b9a79 7px 14px); }
+  .xmas-tape.butter{ background:#f6dd7b; }
+  .xmas-tape.pink{ background:#f2b8bf; }
+  .xmas-tape.blue{ background:#b8d4ee; }
+  .xmas-tape.mint{ background:#bfe3cf; }
+
+  .xmas-sign{
+    text-align:center; font-size:24px; font-weight:400; font-style:italic; line-height:1.15;
+    margin:0 0 12px; color:var(--xm-ink); letter-spacing:0.02em;
+  }
+  .xmas-vis-toggle{
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;
+  }
+  .xmas-vis-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:1.8px solid #cdc4ad;
+    background:#fffdf6;
+    color:var(--xm-mute);
+    border-radius:999px;
+    padding:7px 10px;
+    font-size:15px; line-height:1;
+    cursor:pointer;
+    transition:all 0.18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .xmas-vis-btn svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .xmas-vis-btn[aria-pressed="true"]{
+    border-color:var(--xm-ink);
+    background:var(--xm-pine);
+    color:#fffdf6;
+    box-shadow:0 2px 0 rgba(60,58,70,0.22);
+  }
+  .xmas-vis-btn[data-vis="private"][aria-pressed="true"]{
+    background:var(--xm-red);
+  }
+  .xmas-vis-note{
+    text-align:center; font-size:14px; font-style:italic; line-height:1.25; color:var(--xm-mute);
+    margin:0 0 12px; min-height:19px;
+  }
+  .xmas-name{
+    width:100%;
+    border:1.8px solid #cdc4ad;
+    border-radius:8px;
+    background:#fffdf6;
+    color:var(--xm-ink);
+    font-size:16px; line-height:1.3;
+    padding:8px 12px;
+    margin-bottom:10px;
+    outline:none;
+    transition:border-color 0.18s;
+  }
+  .xmas-name:focus{ border-color:var(--xm-ink); }
+  .xmas-name::placeholder, .xmas-textarea::placeholder{ color:#a8a39a; }
+
+  .xmas-textarea{
+    width:100%; height:136px; resize:none;
+    border:2px solid var(--xm-ink);
+    border-radius:10px;
+    padding:7px 12px;
+    font-size:17px; line-height:28px;
+    color:var(--xm-ink);
+    background:repeating-linear-gradient(#fffdf6 0 27px, #cfe0ef 27px 28px) local;
+    outline:none;
+  }
+  .xmas-count{
+    text-align:right; font-size:13px; color:var(--xm-mute);
+    margin:3px 4px 8px;
+  }
+
+  .xmas-photo-row{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:10px; flex-wrap:wrap; margin-bottom:12px;
+  }
+  .xmas-photo-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    border:1.6px dashed #b9b09a;
+    background:#fffdf6;
+    color:var(--xm-ink);
+    border-radius:999px;
+    padding:6px 14px;
+    font-size:15px; line-height:1.1;
+    cursor:pointer;
+    transition:border-color 0.18s, background 0.18s;
+  }
+  .xmas-photo-btn:hover{ border-color:var(--xm-ink); background:#f5ecd8; }
+  .xmas-photo-btn svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .xmas-photo-preview{
+    position:relative; display:inline-block;
+    padding:5px 5px 12px;
+    background:#fff;
+    border:1px solid #dfd7c4;
+    box-shadow:0 3px 8px rgba(0,0,0,0.16);
+    transform:rotate(-2deg);
+    margin:6px 0 12px;
+  }
+  .xmas-photo-preview[hidden]{ display:none; }
+  .xmas-photo-preview img{
+    display:block; max-width:120px; max-height:92px; object-fit:cover;
+  }
+  .xmas-photo-preview button{
+    position:absolute; top:-9px; right:-9px;
+    width:24px; height:24px; border-radius:50%;
+    border:1.6px solid var(--xm-ink);
+    background:#fffdf6; color:var(--xm-ink);
+    font-size:17px; line-height:1;
+    cursor:pointer; padding:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .xmas-submit{
+    display:block; margin:0 auto;
+    border:2.4px solid var(--xm-ink);
+    background:var(--xm-red);
+    color:#fffdf6;
+    border-radius:999px;
+    font-size:17px; line-height:1.1;
+    padding:9px 28px;
+    cursor:pointer;
+    box-shadow:0 3px 0 rgba(60,58,70,0.22);
+    transition:transform 0.1s ease, opacity 0.2s ease, background 0.2s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .xmas-submit:active:not(:disabled){ transform:translateY(2px); box-shadow:0 1px 0 rgba(60,58,70,0.22); }
+  .xmas-submit:disabled{ opacity:0.55; cursor:default; }
+  .xmas-status{
+    min-height:24px; text-align:center;
+    font-size:15px; font-style:italic; line-height:1.25; color:var(--xm-red);
+    margin:10px 0 0;
+  }
+  .xmas-status.ok{ color:var(--xm-pine); }
+  .xmas-hp{ position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+
+  /* ---- pinned public notes grid ---- */
+  .xmas-board-sec{
+    margin-top:46px;
+    padding-top:26px;
+    border-top:1px dashed rgba(201,214,203,0.28);
+  }
+  .xmas-board-head{
+    text-align:center; margin-bottom:22px;
+  }
+  .xmas-board-head h3{
+    margin:0; font-size:25px; font-weight:400; font-style:italic; color:#f6efe0; line-height:1.15;
+  }
+  .xmas-board-head p{
+    margin:4px 0 0; font-size:15px; color:#c9d6cb;
+  }
+  .xmas-board-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:22px;
+    align-items:start;
+  }
+  .xmas-note-card{
+    position:relative;
+    background:var(--xm-paper);
+    color:var(--xm-ink);
+    border:1.5px solid #e3dcc8;
+    border-radius:5px 10px 8px 6px;
+    padding:22px 16px 14px;
+    text-align:left;
+    cursor:pointer;
+    box-shadow:0 10px 22px rgba(0,0,0,0.26);
+    transform:rotate(var(--rot, -1deg));
+    transition:transform 0.2s ease, box-shadow 0.2s ease;
+    width:100%;
+    font:inherit;
+  }
+  .xmas-note-card:hover, .xmas-note-card:focus-visible{
+    transform:rotate(0deg) translateY(-4px);
+    box-shadow:0 16px 28px rgba(0,0,0,0.34);
+  }
+  .xmas-note-card .xmas-tape{
+    top:-10px; left:50%; transform:translateX(-50%) rotate(var(--trot, -2deg));
+  }
+  .xmas-note-card p{
+    margin:0; font-size:17px; line-height:1.45;
+    white-space:pre-wrap; word-break:break-word;
+    display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .xmas-note-card .xmas-card-img{
+    margin-top:10px;
+    background:#fff; padding:4px 4px 10px;
+    border:1px solid #e3dcc8;
+    box-shadow:0 2px 6px rgba(0,0,0,0.14);
+    transform:rotate(1deg);
+  }
+  .xmas-note-card .xmas-card-img img{
+    display:block; width:100%; height:118px; object-fit:cover;
+  }
+  .xmas-note-card .xmas-card-meta{
+    margin-top:10px;
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+    font-size:13px; color:var(--xm-mute);
+  }
+  .xmas-note-card .xmas-card-meta strong{ font-weight:400; font-style:italic; color:var(--xm-ink); font-size:15px; }
+  .xmas-empty{
+    grid-column:1 / -1;
+    max-width:440px; margin:0 auto;
+    background:var(--xm-paper); color:var(--xm-ink);
+    border-radius:6px 12px 10px 6px;
+    padding:20px 24px; text-align:center;
+    font-size:16px; font-style:italic; line-height:1.45;
+    transform:rotate(-1deg);
+    box-shadow:0 12px 24px rgba(0,0,0,0.28);
+  }
+
+  /* ---- note reader modal ---- */
+  #xmasModal{
+    position:fixed; inset:0; z-index:95;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    background:rgba(8,18,13,0.68);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    opacity:0; pointer-events:none;
+    transition:opacity 0.25s ease;
+    font-family:var(--serif-en);
+  }
+  #xmasModal.open{ opacity:1; pointer-events:auto; }
+  .xmas-modal-card{
+    position:relative;
+    width:min(440px, 100%);
+    max-height:86vh;
+    overflow-y:auto;
+    background:#fcf6e8;
+    color:#3c3a46;
+    border:2px solid #3c3a46;
+    border-radius:6px 14px 12px 8px;
+    padding:30px 26px 22px;
+    box-shadow:0 6px 0 rgba(0,0,0,0.2), 0 24px 50px rgba(0,0,0,0.5);
+    transform:translateY(14px) rotate(-0.8deg);
+    transition:transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #xmasModal.open .xmas-modal-card{ transform:translateY(0) rotate(-0.5deg); }
+  .xmas-modal-card .xmas-tape{ top:-11px; left:50%; transform:translateX(-50%) rotate(2deg); }
+  .xmas-modal-close{
+    position:absolute; top:6px; right:10px;
+    border:0; background:none; color:#7d7986;
+    font-size:28px; line-height:1; cursor:pointer; padding:2px 6px;
+    font-family:var(--serif-en);
+  }
+  .xmas-modal-close:hover{ color:#c4313f; }
+  .xmas-modal-text{
+    margin:6px 0 0; font-size:20px; line-height:1.5;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .xmas-modal-photo{
+    margin:16px auto 4px;
+    max-width:100%;
+    background:#fff;
+    padding:8px 8px 22px;
+    border:1px solid #e0d8c6;
+    box-shadow:0 6px 16px rgba(0,0,0,0.18);
+    transform:rotate(1deg);
+  }
+  .xmas-modal-photo[hidden]{ display:none; }
+  .xmas-modal-photo img{ display:block; width:100%; max-height:46vh; object-fit:contain; background:#f8f5ee; }
+  .xmas-modal-meta{
+    margin:16px 0 0;
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    font-size:15px; color:#7d7986;
+    border-top:1px dashed #d6cfbd; padding-top:10px;
+  }
+  .xmas-modal-meta strong{ font-weight:400; font-style:italic; color:#3c3a46; font-size:18px; }
+  .xmas-modal-nav{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:14px; gap:10px;
+  }
+  .xmas-modal-nav button{
+    border:1.6px solid #cdc4ad; background:#fffdf6; color:#3c3a46;
+    border-radius:999px; font-family:var(--serif-en);
+    font-size:15px; line-height:1; padding:7px 16px; cursor:pointer;
+  }
+  .xmas-modal-nav button:hover:not(:disabled){ border-color:#3c3a46; }
+  .xmas-modal-nav button:disabled{ opacity:0.35; cursor:default; }
+  .xmas-modal-nav span{ font-size:14px; color:#7d7986; }
+
+  @media (prefers-reduced-motion:reduce){
+    #xmasView, #xmasBackdrop, .xmas-modal-card{ transition:none; }
+    #xmasView::before, .xmas-lights .bulb, .xmas-star, .xmas-orn, .xmas-orn.is-new .orn-shape{ animation:none; }
+  }
 </style>
 </head>
 <body>
@@ -684,9 +1412,9 @@
 
   <!-- lily canvas: blooms on scroll down, unblooms on scroll up -->
   <div class="kv-title">kyn<br><br></div>
-  <div class="kv-onair">Bulacan<span class="clock" id="clock" aria-hidden="true"></span>
-    <!-- "currently playing" from Last.fm; filled in and shown by the nowPlaying script below.
-         Hidden whenever nothing is playing. -->
+  <div class="kv-onair">
+    <!-- "currently playing" from ListenBrainz; filled in and shown by the nowPlaying script below.
+         Shows the last played track when nothing is playing. -->
     <div class="np" id="nowPlaying">
       <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
         <circle cx="4.6" cy="12" r="2.6"/><rect x="6.5" y="2.4" width="1.3" height="9.6"/>
@@ -706,9 +1434,8 @@
   <nav class="side">
     <a href="#kv">top</a>
     <a href="#intro">about me</a>
-    <a href="#projects">log</a>
-    <a href="#contact">talk to me!</a>
-    <a href="#board" data-center>send a message anonymously</a>
+    <a href="#contact">socials</a>
+    <a href="#board" data-center>send a message</a>
   </nav>
 
   <button class="manual-toggle" id="manualToggle" aria-pressed="false">click me for manual mode</button>
@@ -724,29 +1451,16 @@
     <div class="hint" id="manualHint">left hand: grow · right hand: bloom</div>
   </div>
 
+  <div class="snow-layer" id="snowHero" aria-hidden="true"></div>
+  <div class="snow-layer" id="snowPage" aria-hidden="true"></div>
+
   <section id="intro">
-    <!-- pinned decorative background: sits behind ALL the text below,
-         auto-scrolls on its own, stays pinned for the section's whole height -->
-    <div class="marquee-layer" aria-hidden="true">
+    <!-- pinned ASCII / canvas art gallery strip: starts blurred behind the
+         intro text, sharpens as you scroll down, pauses & enlarges on hover,
+         and opens fullscreen when clicked. Populated from ART_PIECES below. -->
+    <div class="marquee-layer" id="artMarquee">
       <div class="pin">
-        <div class="track">
-          <!-- The grey boxes below are the fallback: as soon as the page
-               loads, the strip replaces them with whatever photos the
-               manifest lists (see HIGHLIGHT_SOURCES in the script at the
-               bottom — a plain JSON file of image LINKS, so the photos
-               themselves never have to live in this repo and this section
-               never has to be edited again). If no manifest can be read,
-               these boxes just stay. -->
-          <div class="ph"></div>
-          <div class="ph"></div>
-          <div class="ph"></div>
-          <div class="ph"></div>
-          <!-- duplicated for a seamless loop -->
-          <div class="ph"></div>
-          <div class="ph"></div>
-          <div class="ph"></div>
-          <div class="ph"></div>
-        </div>
+        <div class="track" id="artTrack"></div>
       </div>
       <div class="scrim"></div>
     </div>
@@ -794,8 +1508,8 @@
          Change the words below to retitle it — nothing else needs touching. -->
     <div class="strip-caption">
       <span class="rule" aria-hidden="true"></span>
-      <div data-lang="ja" class="active">今週のハイライト</div>
-      <div data-lang="en">highlight of my week</div>
+      <div data-lang="ja" class="active">アスキーアート</div>
+      <div data-lang="en">ascii art — click to expand</div>
       <span class="rule" aria-hidden="true"></span>
     </div>
   </section>
@@ -803,51 +1517,6 @@
   <!-- whatever comes right after #intro will naturally sit on top of the
        now-unblurred tail end of the marquee, then cover it entirely once
        this section's own background kicks in -->
-  <!-- ---------------- LOG (prototype) ----------------
-       One .row per entry: change the date and both language lines, or copy a
-       whole <div class="row static"> block to add another. Newest on top. -->
-  <section id="projects">
-    <div class="eyebrow">log</div>
-
-    <div class="grid">
-      <div class="blurb">
-        <div class="field-label">recently</div>
-        <div data-lang="ja" class="active">
-          <p class="statement">記録を、綴る。</p>
-        </div>
-        <div data-lang="en">
-          <p class="statement en">writing things down :p</p>
-        </div>
-      </div>
-
-      <div class="links">
-        <div class="rows">
-          <div class="row static">
-            <span class="platform">2026.09.30</span>
-            <div class="handle">
-              <div data-lang="ja" class="active">匿名メッセージボックスを追加</div>
-              <div data-lang="en">added an anonymous message box</div>
-            </div>
-          </div>
-          <div class="row static">
-            <span class="platform">2026.09.30</span>
-            <div class="handle">
-              <div data-lang="ja" class="active">ログを始めました</div>
-              <div data-lang="en">started this log</div>
-            </div>
-          </div>
-           <div class="row static">
-            <span class="platform">2026.10.1</span>
-            <div class="handle">
-              <div data-lang="ja" class="active">音楽アクティビティ表示、現地時間表示、メッセージボックスでの画像送信機能を追加しました</div>
-              <div data-lang="en">added my music activity, local time, allowed images for the message box</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- ---------------- CONTACT ----------------
        Each row is one link — change the href and the visible handle together.
        Discord usernames aren't linkable, so that row is a plain <div> with
@@ -964,6 +1633,209 @@
 
   </div><!-- /#page -->
 
+  <!-- ---------------- CHRISTMAS TREE DRAWER ----------------
+       Swipe left from the main page (or click this right-edge tab) to glide
+       smoothly to the Christmas tree. Styled after espupi/index.html. -->
+  <button type="button" class="xmas-tab" id="xmasTab" aria-controls="xmasView" aria-expanded="false" aria-label="open the christmas tree">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L6.5 10h2.8L5 16h14l-4.3-6h2.8zM12 16v4.5M9 20.5h6"/></svg>
+    <span class="xmas-tab-label">christmas tree</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg>
+  </button>
+
+  <div id="xmasBackdrop" aria-hidden="true"></div>
+
+  <aside id="xmasView" role="dialog" aria-modal="true" aria-label="christmas tree message board" aria-hidden="true" data-lenis-prevent>
+    <div class="xmas-lights" id="xmasLights" aria-hidden="true"></div>
+
+    <div class="xmas-inner">
+      <header class="xmas-topbar">
+        <button type="button" class="xmas-back" id="xmasBack" aria-label="back to main site">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          <span>back</span>
+        </button>
+        <div class="xmas-heading">
+          <h2>merry christmas</h2>
+          <p>hang a little note on the tree</p>
+        </div>
+        <div class="xmas-count-pill" id="xmasCountPill" aria-live="polite">
+          <b id="xmasTotal">0</b><span>notes</span>
+        </div>
+      </header>
+
+      <div class="xmas-stage">
+        <div class="xmas-tree-wrap">
+          <svg class="xmas-tree-svg" id="xmasTreeSvg" viewBox="0 0 360 440" role="img" aria-label="illustrated christmas tree decorated with visitor notes">
+            <defs>
+              <radialGradient id="xmasStarHalo" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffe7a0" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#ffe7a0" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="xmasPine1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3f8562"/>
+                <stop offset="100%" stop-color="#22533b"/>
+              </linearGradient>
+              <linearGradient id="xmasPine2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#367656"/>
+                <stop offset="100%" stop-color="#1b4632"/>
+              </linearGradient>
+              <linearGradient id="xmasPine3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2d664a"/>
+                <stop offset="100%" stop-color="#163b2a"/>
+              </linearGradient>
+            </defs>
+
+            <!-- soft snow hill under the tree -->
+            <ellipse cx="180" cy="404" rx="146" ry="24" fill="#eef2ed" opacity="0.94"/>
+            <ellipse cx="180" cy="408" rx="116" ry="16" fill="#d8e3dc" opacity="0.5"/>
+
+            <!-- wooden trunk -->
+            <rect x="160" y="346" width="40" height="58" rx="5" fill="#6b442a" stroke="#3c2618" stroke-width="2.4"/>
+            <path d="M172 356v36M186 360v30" stroke="#4f311d" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+            <!-- layered pine tiers -->
+            <path d="M180 218 L72 352 Q105 366 135 352 Q160 364 180 356 Q200 364 225 352 Q255 366 288 352 Z" fill="url(#xmasPine3)" stroke="#133022" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M180 132 L88 262 Q118 276 144 264 Q164 274 180 266 Q196 274 216 264 Q242 276 272 262 Z" fill="url(#xmasPine2)" stroke="#133022" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M180 54 L108 176 Q132 188 154 178 Q168 186 180 179 Q192 186 206 178 Q228 188 252 176 Z" fill="url(#xmasPine1)" stroke="#133022" stroke-width="2.6" stroke-linejoin="round"/>
+
+            <!-- soft hand-drawn snow cuffs on boughs -->
+            <path d="M111 174 Q124 182 138 176 M222 176 Q236 182 249 174" fill="none" stroke="#fbf6e9" stroke-width="5" stroke-linecap="round" opacity="0.78"/>
+            <path d="M92 260 Q110 270 128 263 M234 263 Q252 270 268 260" fill="none" stroke="#fbf6e9" stroke-width="5.5" stroke-linecap="round" opacity="0.78"/>
+            <path d="M77 350 Q98 360 118 353 M242 353 Q262 360 283 350" fill="none" stroke="#fbf6e9" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+
+            <!-- curved bead garlands -->
+            <path d="M140 138 Q182 162 224 134" fill="none" stroke="#e3b95c" stroke-width="2.6" stroke-dasharray="2 7" stroke-linecap="round"/>
+            <path d="M114 218 Q180 250 248 214" fill="none" stroke="#e3b95c" stroke-width="2.8" stroke-dasharray="2 8" stroke-linecap="round"/>
+            <path d="M94 306 Q180 342 266 300" fill="none" stroke="#e3b95c" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+
+            <!-- subtle warm fairy lights embedded on the tree -->
+            <g fill="#ffe89c">
+              <circle cx="152" cy="118" r="2.8" opacity="0.9"/>
+              <circle cx="204" cy="126" r="2.5" opacity="0.85"/>
+              <circle cx="132" cy="204" r="3" opacity="0.9"/>
+              <circle cx="182" cy="198" r="2.5" opacity="0.75"/>
+              <circle cx="228" cy="202" r="3" opacity="0.9"/>
+              <circle cx="112" cy="292" r="3.2" opacity="0.85"/>
+              <circle cx="176" cy="284" r="2.8" opacity="0.9"/>
+              <circle cx="242" cy="286" r="3" opacity="0.85"/>
+              <circle cx="138" cy="336" r="2.6" opacity="0.8"/>
+              <circle cx="216" cy="334" r="2.6" opacity="0.8"/>
+            </g>
+
+            <!-- little wrapped presents under the tree -->
+            <g stroke="#3c3a46" stroke-width="2" stroke-linejoin="round">
+              <!-- left red gift -->
+              <rect x="104" y="366" width="44" height="36" rx="4" fill="#c4313f"/>
+              <rect x="122" y="366" width="8" height="36" fill="#fbf6e9" stroke="none"/>
+              <rect x="104" y="380" width="44" height="7" fill="#fbf6e9" stroke="none"/>
+              <path d="M126 366 C116 355 110 364 126 366 C142 364 136 355 126 366Z" fill="#e3b95c"/>
+              <!-- right cream gift -->
+              <rect x="212" y="362" width="48" height="40" rx="4" fill="#fbf6e9"/>
+              <rect x="232" y="362" width="8" height="40" fill="#2f6b4f" stroke="none"/>
+              <rect x="212" y="378" width="48" height="7" fill="#2f6b4f" stroke="none"/>
+              <path d="M236 362 C226 350 220 360 236 362 C252 360 246 350 236 362Z" fill="#c4313f"/>
+              <!-- tiny front gold gift -->
+              <rect x="190" y="378" width="30" height="26" rx="3" fill="#e3b95c"/>
+              <rect x="202" y="378" width="6" height="26" fill="#c4313f" stroke="none"/>
+            </g>
+
+            <!-- star topper -->
+            <circle cx="180" cy="46" r="42" fill="url(#xmasStarHalo)"/>
+            <g class="xmas-star">
+              <path d="M180 18 L187.5 36.5 L207.5 38 L192 50.5 L197 70 L180 59 L163 70 L168 50.5 L152.5 38 L172.5 36.5 Z"
+                fill="#f0c25a" stroke="#7a581c" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="180" cy="46" r="4" fill="#fff7d6" opacity="0.8"/>
+            </g>
+
+            <!-- dynamic clickable ornaments injected from Firestore tree_messages -->
+            <g id="xmasOrnaments"></g>
+          </svg>
+
+          <p class="xmas-tree-hint" id="xmasTreeHint">tap an ornament to read a note</p>
+          <div class="xmas-tree-actions">
+            <button type="button" class="xmas-mini-btn" id="xmasJumpNotes">browse all notes ↓</button>
+            <button type="button" class="xmas-mini-btn" id="xmasRefresh">refresh</button>
+          </div>
+        </div>
+
+        <!-- espupi-inspired notebook composer -->
+        <div class="xmas-cover">
+          <div class="xmas-rings" aria-hidden="true">
+            <i style="top:16%"></i><i style="top:38%"></i><i style="top:60%"></i><i style="top:82%"></i>
+          </div>
+          <form class="xmas-paper" id="xmasForm" autocomplete="off">
+            <span class="xmas-tape cane" style="top:-10px; right:26px; --r:5deg; transform:rotate(5deg);" aria-hidden="true"></span>
+            <h3 class="xmas-sign">leave a note</h3>
+
+            <div class="xmas-vis-toggle" role="group" aria-label="message visibility">
+              <button type="button" class="xmas-vis-btn" data-vis="public" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M10 6h4M12 3v3"/></svg>
+                <span>public</span>
+              </button>
+              <button type="button" class="xmas-vis-btn" data-vis="private" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span>private</span>
+              </button>
+            </div>
+            <p class="xmas-vis-note" id="xmasVisNote">makikita ng lahat</p>
+
+            <input type="text" class="xmas-hp" id="xmasHp" name="website" tabindex="-1" aria-hidden="true">
+            <input type="file" id="xmasPhoto" accept="image/*" hidden aria-hidden="true" tabindex="-1">
+
+            <input type="text" class="xmas-name" id="xmasName" maxlength="40" placeholder="your name (optional)" aria-label="your name (optional)">
+            <textarea class="xmas-textarea" id="xmasText" maxlength="500" placeholder="merry christmas....," aria-label="your christmas message" data-lenis-prevent></textarea>
+            <div class="xmas-count"><span id="xmasCharCount">0</span> / 500</div>
+
+            <div class="xmas-photo-preview" id="xmasPhotoPreview" hidden>
+              <img id="xmasPhotoThumb" alt="selected photo preview">
+              <button type="button" id="xmasPhotoClear" aria-label="remove photo">×</button>
+            </div>
+
+            <div class="xmas-photo-row">
+              <button type="button" class="xmas-photo-btn" id="xmasPhotoBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5-8 8"/></svg>
+                <span>attach a photo</span>
+              </button>
+            </div>
+
+            <button type="submit" class="xmas-submit" id="xmasSubmit">hang it on the tree</button>
+            <p class="xmas-status" id="xmasStatus" aria-live="polite"></p>
+          </form>
+          <div class="xmas-ribbon" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <section class="xmas-board-sec" id="xmasNotesBoard" aria-label="all public christmas notes">
+        <div class="xmas-board-head">
+          <h3>notes on the tree</h3>
+          <p>public wishes &amp; photos left here</p>
+        </div>
+        <div class="xmas-board-grid" id="xmasBoardGrid">
+          <div class="xmas-empty">loading notes from the tree...</div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div id="xmasModal" role="dialog" aria-modal="true" aria-label="christmas note" aria-hidden="true">
+    <div class="xmas-modal-card">
+      <span class="xmas-tape butter" id="xmasModalTape" aria-hidden="true"></span>
+      <button type="button" class="xmas-modal-close" id="xmasModalClose" aria-label="close note">×</button>
+      <p class="xmas-modal-text" id="xmasModalText"></p>
+      <div class="xmas-modal-photo" id="xmasModalPhotoWrap" hidden>
+        <img id="xmasModalPhoto" alt="photo attached to note">
+      </div>
+      <div class="xmas-modal-meta">
+        <strong id="xmasModalName">anonymous</strong>
+        <time id="xmasModalDate"></time>
+      </div>
+      <div class="xmas-modal-nav">
+        <button type="button" id="xmasPrevNote">← prev</button>
+        <span id="xmasModalIndex"></span>
+        <button type="button" id="xmasNextNote">next →</button>
+      </div>
+    </div>
+  </div>
+
 <script>
   // fade the splash quote into the page
   window.addEventListener('load', () => {
@@ -997,245 +1869,32 @@
   function raf(time){ lenis.raf(time); requestAnimationFrame(raf); }
   requestAnimationFrame(raf);
 
-  // The marquee's sideways drift is pure CSS (@keyframes drift) and runs on
-  // its own clock — untouched by scrolling. What DOES respond to scroll is
-  // how blurred it looks: heavily blurred near the top of #intro, sharpening
-  // as you read down through the text, fully in focus by the section's end.
+  // The gallery's sideways drift is pure CSS (@keyframes drift) and pauses on
+  // hover. What responds to scroll is how blurred it looks: softly blurred
+  // behind the intro text, sharpening to crisp focus at the bottom where you
+  // can hover any art piece to enlarge it and click to view fullscreen.
   const introSection = document.getElementById('intro');
-  const track = document.querySelector('.marquee-layer .track');
-  const scrim = document.querySelector('.marquee-layer .scrim');
+  const artMarquee = document.getElementById('artMarquee');
+  const track = document.getElementById('artTrack');
+  const scrim = artMarquee ? artMarquee.querySelector('.scrim') : null;
 
   function updateBlur(){
+    if (!introSection || !track || !scrim || !artMarquee) return;
     const rect = introSection.getBoundingClientRect();
-    const total = rect.height - window.innerHeight;
+    const total = Math.max(1, rect.height - window.innerHeight);
     const scrolled = -rect.top;
     const progress = Math.min(Math.max(scrolled / total, 0), 1);
 
-    const blur = 22 * (1 - progress);       // 22px -> 0px
-    const scrimOpacity = 0.72 - (0.32 * progress); // 0.72 -> 0.40, warm wash stays strong enough for contrast even fully "unblurred"
+    const blur = 22 * (1 - progress);               // 22px -> 0px
+    const scrimOpacity = 0.72 - (0.64 * progress);  // 0.72 -> 0.08 so the art shines cleanly
 
-    track.style.setProperty('--marquee-blur', blur + 'px');
-    scrim.style.setProperty('--scrim-opacity', scrimOpacity);
+    track.style.setProperty('--marquee-blur', blur.toFixed(2) + 'px');
+    scrim.style.setProperty('--scrim-opacity', scrimOpacity.toFixed(3));
+    artMarquee.classList.toggle('interactive', progress >= 0.62);
   }
 
   lenis.on('scroll', updateBlur);
   updateBlur();
-
-  // ---- weekly highlight strip ------------------------------------------
-  //
-  // The photos in this marquee are not in this file and never enter the repo:
-  // they come from a manifest — a tiny JSON list of *links* to images hosted
-  // somewhere else. Swap the manifest and the strip changes; index.html is
-  // never opened again.
-  //
-  // The manifest is deliberately forgiving, because it gets edited by hand
-  // every week. Either shape works:
-  //
-  //   a plain list, one per line ('#' starts a comment), and each line can be
-  //   a bare link OR a whole embed snippet — the picture gets dug out of it:
-  //     # week of oct 6
-  //     https://i.ibb.co/xyz/photo.jpg
-  //     <a href="https://ibb.co/abc1234"><img src="https://i.ibb.co/… .jpg"></a>
-  //
-  //   …or JSON: ["https://…"] / {"images": ["https://…"]}
-  //
-  // Pasting the embed snippet is what keeps the strip sharp: a bare imgbb page
-  // link can only ever reach their ~180px thumbnail. Cloudinary links get sized
-  // automatically. The sources below are tried in order and the first usable
-  // list wins; if none of them answer, the grey placeholder boxes stay put.
-  //
-  // The weekly routine (about two minutes):
-  //   1. upload the week's photos somewhere public and copy links. On imgbb the
-  //      "Full image (linked)" snippet is the one to take: it carries the sharp
-  //      ~480px file, where the plain page link only ever reaches a ~180px
-  //      thumbnail. Either way the strip digs the picture out of whatever you
-  //      paste — a bare link, an <img …> snippet, or BBCode all work.
-  //      Always use FRESH links: overwriting an old file at the same URL means
-  //      browsers keep showing the old picture until their cache expires.
-  //   2. paste them into the manifest. That is the entire job.
-  //
-  // If the manifest lives in a public Gist, the repo is never touched at all:
-  // gist.github.com → new gist → name the file highlights.json → paste the
-  // links → Create public gist → Raw → paste that URL below (once) and delete
-  // the 'highlights.json' entry, so we stop looking for a file that is gone.
-  const HIGHLIGHT_SOURCES = [
-    'https://gist.githubusercontent.com/zielriu/c8ef2ab1a87c279755436a549909a597/raw/highlights.json',
-    // keep the /raw/ path WITHOUT a revision hash — a hash freezes that exact
-    // version, so later edits to the gist would never show up here
-  ];
-  const HIGHLIGHT_MAX = 24;  // sanity cap, in case a list ever runs away
-  let softThumbNotice = false;
-
-  const IMAGE_EXT = /\.(?:jpe?g|png|gif|webp|avif|bmp|svg)(?:$|[?#])/i;
-
-  // A URL that is definitely the picture file itself. imgbb's direct links have
-  // no file extension, hence the host check.
-  function looksLikeImageUrl(url){
-    return IMAGE_EXT.test(url) || /^https?:\/\/i\.ibb\.co\//i.test(url);
-  }
-
-  // Turn whatever link you pasted into one the browser can use well.
-  function directImageUrl(src){
-    const url = src.trim();
-
-    // Cloudinary keeps the size in the URL, so a 4000px upload can be asked for
-    // at web size instead — 640px wide, never upscaled, auto quality and
-    // webp/avif where supported. Roughly 40-80KB instead of 1-2MB.
-    const cloud = /^https:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(.+)$/i.exec(url);
-    if (cloud){
-      const firstSegment = cloud[2].split('/')[0];
-      if (firstSegment.indexOf('_') < 0)   // don't stack on an already-sized URL
-        return 'https://res.cloudinary.com/' + cloud[1] + '/image/upload/w_640,c_limit,q_auto,f_auto/' + cloud[2];
-      return url;
-    }
-
-    // imgbb gives you a *page* link (ibb.co/xxxxxx) when you copy out of the
-    // address bar, and a page link inside an <img> is just a broken box. Their
-    // CDN ignores the filename, so the id alone reaches the picture — but that
-    // id is their ~180px thumbnail, so this is the blurry last resort. The
-    // 480px file has a different id, which is why the embed snippet matters.
-    const m = /^https?:\/\/(?:www\.)?(?:ibb\.co|imgbb\.com)\/([A-Za-z0-9]{6,})(?:\/[^?#]*)?\/?$/i.exec(url);
-    if (!m) return url;
-    if (/^(upload|album|login|signup|join|contact|tos|privacy|plugin|api)$/i.test(m[1])) return url;
-    if (!softThumbNotice){
-      softThumbNotice = true;
-      console.info('highlights: an imgbb page link only reaches their ~180px thumbnail. ' +
-        'Paste the "Full image (linked)" snippet instead for a sharp photo.');
-    }
-    return 'https://i.ibb.co/' + m[1] + '/photo.jpg';
-  }
-
-  // A hand-written list, deliberately forgiving: one link per line, '#' starts a
-  // comment, bullets and stray punctuation ignored. You can also paste a whole
-  // embed snippet instead of a bare link — <img src="…">, [img]…[/img] and
-  // markdown all get taken apart, and when a snippet contains both the page
-  // link and the real image, the image wins (it's the sharp one).
-  function plainListToUrls(text){
-    const list = [];
-    for (const rawLine of text.split('\n')){
-      const line = rawLine.split('#')[0].replace(/["'`<>\[\]()]/g, ' ');
-      const found = [];
-      for (let token of line.split(/[\s,]+/)){
-        token = token.replace(/^(?:src|href|url|img)?[:=]+/i, '')
-                     .replace(/^[-*\u2022]+/, '')
-                     .replace(/^\d+[.)]+/, '')
-                     .replace(/[;.]+$/, '');
-        if (/^https?:\/\//i.test(token)) found.push(token);
-      }
-      if (!found.length) continue;
-      const pictures = found.filter(looksLikeImageUrl);
-      for (const url of (pictures.length ? pictures : found)) list.push(url);
-      if (list.length >= HIGHLIGHT_MAX) break;
-    }
-    return list;
-  }
-
-  // De-duplicate by host id, so pasting the same photo twice (say, last week's
-  // page link and this week's snippet) shows it once. Two different ids can
-  // still hold the same picture at different sizes — imgbb does that — and only
-  // removing one from the gist fixes that case.
-  function dedupeUrls(list){
-    const seen = new Set();
-    const out = [];
-    for (const url of list){
-      const key = url.replace(/^https?:\/\//i, '').replace(/\/[A-Za-z0-9._-]+$/, '').toLowerCase();
-      if (!seen.has(key)){ seen.add(key); out.push(url); }
-    }
-    return out;
-  }
-
-  // Takes the manifest as raw text and returns the links it contains, whatever
-  // shape it happens to be in.
-  function readHighlightList(text){
-    let raw = null;
-    try{
-      const data = JSON.parse(text);
-      raw = Array.isArray(data) ? data : (data && Array.isArray(data.images) ? data.images : null);
-    }catch(err){
-      raw = null;   // not JSON — fall through to the plain list
-    }
-    if (raw){
-      const list = [];
-      for (const entry of raw){
-        const src = typeof entry === 'string' ? entry : (entry && typeof entry.src === 'string' ? entry.src : '');
-        if (src.trim()) list.push(directImageUrl(src));
-        if (list.length >= HIGHLIGHT_MAX) break;
-      }
-      return dedupeUrls(list);
-    }
-    return dedupeUrls(plainListToUrls(text).map(directImageUrl));
-  }
-
-  async function loadHighlights(){
-    for (const source of HIGHLIGHT_SOURCES){
-      try{
-        // no-store AND a unique query, so a manifest you just edited shows up
-        // on the very next reload. GitHub's raw CDN keeps a ~5 minute copy and
-        // no-store alone can't overrule that, which would look like the edit
-        // silently did nothing.
-        const fresh = source + (source.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now();
-        const res = await fetch(fresh, { cache: 'no-store' });
-        if (!res.ok) continue;
-        const list = readHighlightList(await res.text());
-        if (list.length) return list;
-      }catch(err){ /* offline, missing, or unreadable — try the next source */ }
-    }
-    return null;
-  }
-
-  function buildHighlightTrack(urls){
-    // referrerpolicy: plenty of free hosts refuse to serve an image that is
-    // being leeched by a site they don't know. alt is empty and the whole
-    // layer is aria-hidden, because this is wallpaper, not content.
-    const set = urls.map(src =>
-      '<img class="ph" src="' + src.replace(/"/g, '&quot;').replace(/</g, '&lt;') +
-      '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
-    ).join('');
-
-    // One copy of the list has to be at least a screen wide, or the drift runs
-    // out of photos and slides a bare gap across the page. The boxes are 32vh
-    // wide, so take a guess and then let the DOM confirm it — a short list on
-    // a wide screen just repeats the set more times.
-    let repeats = Math.max(1, Math.ceil(window.innerWidth / (urls.length * (window.innerHeight * 0.32 + 24))));
-    for (let attempt = 0; attempt < 4; attempt++){
-      const copy = set.repeat(repeats);
-      track.innerHTML = copy + copy;   // duplicated once — that is what makes -50% seamless
-      if (track.scrollWidth / 2 >= window.innerWidth) break;
-      repeats *= 2;
-    }
-  }
-
-  // a dead link shouldn't leave a broken-image frame sliding past: drop the
-  // grey box back into that slot so the loop stays seamless
-  track.addEventListener('error', event => {
-    const img = event.target;
-    if (img instanceof HTMLImageElement && img.classList.contains('ph')){
-      const box = document.createElement('div');
-      box.className = 'ph';
-      img.replaceWith(box);
-    }
-  }, true);   // image errors don't bubble, so catch them on the way down
-
-  let highlightUrls = null;
-
-  loadHighlights().then(urls => {
-    if (!urls) return;                    // nothing readable — placeholders stay
-    highlightUrls = urls;
-    track.style.opacity = '0';
-    void track.offsetWidth;               // so the fade has a 0 to start from
-    buildHighlightTrack(urls);
-    track.style.opacity = '1';
-  });
-
-  // the boxes are sized in vh, so a resize or a phone rotation changes how
-  // much strip fits on screen — re-measure, debounced so we don't thrash
-  let highlightResizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(highlightResizeTimer);
-    highlightResizeTimer = setTimeout(() => {
-      if (highlightUrls) buildHighlightTrack(highlightUrls);
-    }, 250);
-  });
 
   // ---- scroll progress hairline + the "you are here" dash in the nav ----
   const progressBar = document.getElementById('progress');
@@ -1339,30 +1998,29 @@
     });
   });
 
-  // ---- Bulacan's local time, next to the place name ----
-  const clockEl = document.getElementById('clock');
-  if (clockEl) {
-    const fmt = new Intl.DateTimeFormat('en-GB',
-      { timeZone: 'Asia/Manila', hour: '2-digit', minute: '2-digit', hour12: false });
-    const tick = () => { clockEl.textContent = '· ' + fmt.format(new Date()); };
-    tick();
-    setInterval(tick, 20000);
-  }
-
-  // ---- "currently playing", from Last.fm ----
-  // Spotify -> Last.fm logs each song as you play it; this asks Last.fm every 30s
-  // which one (if any) is playing right now. The API key is public and read-only,
-  // so it's fine in the page. Never put the Last.fm *shared secret* here.
+  // ---- "currently playing", from ListenBrainz (free, no API key) ----
+  // Spotify -> ListenBrainz (connect it in ListenBrainz settings); this asks
+  // every 30s what is playing right now.
   (function nowPlaying(){
-    const API_KEY = '9aea8261cbb436231f8d5df6752d2205';
-    const USER = 'zielmrl';
+    const USER = 'kynkyn';          // <-- put your ListenBrainz username here
     const POLL_MS = 30000;
 
     const box = document.getElementById('nowPlaying');
-    if (!box) return;
+    if (!box || !USER) return;
     const textEl = box.querySelector('.np-text');
-    const url = 'https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=' +
-      encodeURIComponent(USER) + '&api_key=' + API_KEY + '&format=json&limit=1';
+    const base = 'https://api.listenbrainz.org/1/user/' + encodeURIComponent(USER);
+
+    async function firstListen(path){
+      const res = await fetch(base + path, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const listen = data && data.payload && data.payload.listens && data.payload.listens[0];
+      return listen && listen.track_metadata;
+    }
+    function label(live){
+      box.querySelector('.np-label [data-lang="ja"]').textContent = live ? '再生中' : '最後に再生';
+      box.querySelector('.np-label [data-lang="en"]').textContent = live ? 'listening to' : 'last played';
+    }
 
     let current = '', timer = 0, gen = 0;
 
@@ -1374,15 +2032,12 @@
 
     async function check(){
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        let t = data && data.recenttracks && data.recenttracks.track;
-        if (Array.isArray(t)) t = t[0];
-        const playing = t && t['@attr'] && t['@attr'].nowplaying === 'true';
-        if (!playing) { hide(); return; }
-        const artist = (t.artist && (t.artist['#text'] || t.artist.name)) || '';
-        show(artist ? t.name + ' \u2014 ' + artist : t.name);   // textContent only: track names are untrusted text
+        let t = await firstListen('/playing-now');
+        const live = !!t;
+        if (!t) t = await firstListen('/listens?count=1');   // nothing playing: show the last one
+        if (!t) { hide(); return; }
+        label(live);
+        show(t.artist_name ? t.track_name + ' \u2014 ' + t.artist_name : t.track_name);   // textContent only: untrusted text
       } catch (err) {
         console.info('now playing unavailable:', err.message || err);   // keep whatever is showing
       }
@@ -1509,7 +2164,7 @@
   if (!reduceMotion && 'IntersectionObserver' in window) {
     try {
       const targets = document.querySelectorAll(
-        '#intro .lead > div, #intro .prose p, #projects .blurb, #projects .row, ' +
+        '#intro .lead > div, #intro .prose p, ' +
         '#contact .blurb, #contact .row, #board .msg-form, #contact .surprise');
       const io = new IntersectionObserver((entries) => {
         let n = 0;
@@ -2636,6 +3291,7 @@ const pinnedChrome = [
   document.querySelector('.kv-onair'),
   document.querySelector('.lang-toggle'),
   document.getElementById('progress'),
+  document.getElementById('xmasTab'),
 ].filter(Boolean);
 const chromeIsInk = new WeakMap();
 
@@ -2664,8 +3320,10 @@ function updatePinnedChrome(nightFade) {
     // against the fading backdrop, so neither colour ever drops below about
     // 3.8:1 on its own background
     let overDark = nightFade > 0.45;
+    // the hero is green all the way down and keeps fading for --kv-fade (48vh)
+    // below it; cream stays readable until about a quarter of the way through
     if (!overDark && hero) {
-      overDark = probeY >= hero.top && probeY <= hero.bottom;
+      overDark = probeY >= hero.top && probeY <= hero.bottom + window.innerHeight * 0.48 * 0.25;
     }
 
     const wantInk = !overDark;
@@ -3084,7 +3742,7 @@ animate();
        nobody may read/edit/delete from the site). -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, serverTimestamp }
+    import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -3409,8 +4067,1870 @@ animate();
     box.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); holdSend.instant(); }
     });
+
+    /* ---------------------------------------------------------------------
+       CHRISTMAS TREE OVERLAY — swipe-in page, public & private notes,
+       reuses the same Firestore `db`, `compressPhoto`, and imgbb `uploadPhoto`.
+       - public notes  -> `tree_messages` collection (readable by everyone)
+       - private notes -> `messages` collection (write-only, console-only)
+       --------------------------------------------------------------------- */
+    (function initXmasTree(){
+      const tab        = document.getElementById('xmasTab');
+      const backdrop   = document.getElementById('xmasBackdrop');
+      const view       = document.getElementById('xmasView');
+      const backBtn    = document.getElementById('xmasBack');
+      const lightsEl   = document.getElementById('xmasLights');
+      const ornGroup   = document.getElementById('xmasOrnaments');
+      const treeHint   = document.getElementById('xmasTreeHint');
+      const totalEl    = document.getElementById('xmasTotal');
+      const jumpBtn    = document.getElementById('xmasJumpNotes');
+      const refreshBtn = document.getElementById('xmasRefresh');
+      const boardSec   = document.getElementById('xmasNotesBoard');
+      const boardGrid  = document.getElementById('xmasBoardGrid');
+
+      // composer
+      const form       = document.getElementById('xmasForm');
+      const visBtns    = [...form.querySelectorAll('.xmas-vis-btn')];
+      const visNote    = document.getElementById('xmasVisNote');
+      const hpInput    = document.getElementById('xmasHp');
+      const nameInput  = document.getElementById('xmasName');
+      const textInput  = document.getElementById('xmasText');
+      const charCount  = document.getElementById('xmasCharCount');
+      const pBtn       = document.getElementById('xmasPhotoBtn');
+      const pInput     = document.getElementById('xmasPhoto');
+      const pPreview   = document.getElementById('xmasPhotoPreview');
+      const pThumb     = document.getElementById('xmasPhotoThumb');
+      const pClear     = document.getElementById('xmasPhotoClear');
+      const submitBtn  = document.getElementById('xmasSubmit');
+      const statusEl   = document.getElementById('xmasStatus');
+
+      // modal reader
+      const modal      = document.getElementById('xmasModal');
+      const modalTape  = document.getElementById('xmasModalTape');
+      const modalClose = document.getElementById('xmasModalClose');
+      const modalText  = document.getElementById('xmasModalText');
+      const modalPWrap = document.getElementById('xmasModalPhotoWrap');
+      const modalPhoto = document.getElementById('xmasModalPhoto');
+      const modalName  = document.getElementById('xmasModalName');
+      const modalDate  = document.getElementById('xmasModalDate');
+      const modalIdx   = document.getElementById('xmasModalIndex');
+      const prevBtn    = document.getElementById('xmasPrevNote');
+      const nextBtn    = document.getElementById('xmasNextNote');
+
+      if (!tab || !view || !form) return;
+
+      // build espupi-style twinkling top lights
+      (function buildLights(){
+        if (!lightsEl) return;
+        const cols = ['#e0505d', '#f0c25a', '#5fae7b', '#6aa6d6'];
+        const n = 14;
+        const W = 1000;
+        let pathD = `M 0 8`;
+        let bulbs = '';
+        for (let i = 0; i < n; i++) {
+          const x0 = (i / n) * W;
+          const x1 = ((i + 1) / n) * W;
+          const xm = (x0 + x1) / 2;
+          pathD += ` Q ${xm.toFixed(1)} 28 ${x1.toFixed(1)} 8`;
+          const c = cols[i % cols.length];
+          const delay = (i * 0.23).toFixed(2);
+          bulbs += `<circle class="bulb" cx="${xm.toFixed(1)}" cy="22" r="5" style="--c:${c};animation-delay:${delay}s"/>`;
+          bulbs += `<rect x="${(xm - 2.6).toFixed(1)}" y="15.5" width="5.2" height="4" rx="1" fill="#3f5f4e"/>`;
+        }
+        lightsEl.innerHTML = `<svg viewBox="0 0 ${W} 36" preserveAspectRatio="none" aria-hidden="true"><path class="wire" d="${pathD}"/>${bulbs}</svg>`;
+      })();
+
+      const ORN_SLOTS = [
+        [180, 112],
+        [148, 148], [212, 148],
+        [180, 192], [136, 206], [224, 206],
+        [116, 238], [160, 236], [202, 236], [246, 238],
+        [136, 282], [180, 278], [226, 282],
+        [102, 318], [146, 326], [188, 316], [232, 326], [262, 316],
+      ];
+      const ORN_COLORS = ['#c4313f', '#e3b95c', '#6aa6d6', '#f2b8bf', '#fbf6e9', '#7bc496'];
+      const TAPE_CLASSES = ['cane', 'pine', 'butter', 'pink', 'blue', 'mint'];
+
+      let isOpen = false;
+      let loadedOnce = false;
+      let isLoading = false;
+      let publicNotes = [];
+      let activeNoteIndex = -1;
+      let visibility = 'public';
+      let treePendingPhoto = null;
+      let treePendingThumb = null;
+      let lastTreeSent = 0;
+      let treeStatusTimer = null;
+
+      function setTreeStatus(msg, isOk = false){
+        statusEl.textContent = msg;
+        statusEl.classList.toggle('ok', isOk);
+        clearTimeout(treeStatusTimer);
+        if (msg) {
+          treeStatusTimer = setTimeout(() => { statusEl.textContent = ''; }, 6500);
+        }
+      }
+
+      function safeImageUrl(url){
+        if (typeof url !== 'string') return null;
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+        } catch {}
+        return null;
+      }
+
+      function formatNoteDate(val){
+        let d = null;
+        if (val && typeof val.toDate === 'function') d = val.toDate();
+        else if (val instanceof Date) d = val;
+        if (!d || isNaN(d.getTime())) return '';
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function svgEl(tag, attrs = {}){
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      }
+
+      function renderTree(){
+        ornGroup.innerHTML = '';
+        totalEl.textContent = String(publicNotes.length);
+
+        const shown = publicNotes.slice(0, ORN_SLOTS.length);
+        if (shown.length === 0) {
+          // render a few quiet placeholder baubles so the tree still feels cozy
+          const demo = [[180,114,'#c4313f'],[146,154,'#e3b95c'],[214,152,'#fbf6e9'],[126,228,'#c4313f'],[232,226,'#e3b95c'],[180,282,'#6aa6d6'],[116,320,'#f2b8bf'],[244,318,'#c4313f']];
+          demo.forEach(([x, y, fill]) => {
+            const g = svgEl('g', { opacity: '0.45' });
+            g.appendChild(svgEl('line', { x1: x, y1: y - 10, x2: x, y2: y - 2, stroke: '#e3b95c', 'stroke-width': '1.2' }));
+            g.appendChild(svgEl('circle', { cx: x, cy: y + 6, r: 7.5, fill, stroke: '#3c3a46', 'stroke-width': '1.5' }));
+            ornGroup.appendChild(g);
+          });
+          if (!isLoading) treeHint.textContent = 'no notes yet — be the first to hang one!';
+          return;
+        }
+
+        treeHint.textContent = publicNotes.length > ORN_SLOTS.length
+          ? `tap an ornament (showing newest ${ORN_SLOTS.length} of ${publicNotes.length})`
+          : 'pindutin mo yung ornament';
+
+        shown.forEach((note, idx) => {
+          const [x, y] = ORN_SLOTS[idx];
+          const colorIdx = Number.isInteger(note.color) ? Math.abs(note.color) % ORN_COLORS.length : idx % ORN_COLORS.length;
+          const color = ORN_COLORS[colorIdx];
+          const delay = ((idx * 0.47) % 4).toFixed(2);
+          const label = `note from ${note.name || 'anonymous'}`;
+
+          const g = svgEl('g', {
+            class: note.isNew ? 'xmas-orn is-new' : 'xmas-orn',
+            tabindex: '0',
+            role: 'button',
+            'aria-label': label,
+            style: `animation-delay:-${delay}s`,
+          });
+
+          const title = svgEl('title');
+          title.textContent = note.name ? note.name : 'anonymous';
+          g.appendChild(title);
+
+          // hanger string + cap
+          g.appendChild(svgEl('line', { x1: x, y1: y - 10, x2: x, y2: y - 1, stroke: '#e3b95c', 'stroke-width': '1.4', 'stroke-linecap': 'round' }));
+
+          const inner = svgEl('g', { class: 'orn-shape' });
+          if (idx % 5 === 3) {
+            // cute hanging paper tag ornament
+            inner.appendChild(svgEl('rect', {
+              x: x - 8, y: y, width: 16, height: 18, rx: 3,
+              fill: '#fbf6e9', stroke: '#3c3a46', 'stroke-width': '1.8',
+            }));
+            inner.appendChild(svgEl('circle', { cx: x, cy: y + 4, r: 1.6, fill: '#c4313f' }));
+            inner.appendChild(svgEl('line', { x1: x - 4.5, y1: y + 9, x2: x + 4.5, y2: y + 9, stroke: color, 'stroke-width': '1.8', 'stroke-linecap': 'round' }));
+            inner.appendChild(svgEl('line', { x1: x - 4.5, y1: y + 13, x2: x + 2.5, y2: y + 13, stroke: '#8b8896', 'stroke-width': '1.4', 'stroke-linecap': 'round' }));
+          } else {
+            // classic round bauble
+            inner.appendChild(svgEl('rect', { x: x - 3.2, y: y - 2.5, width: 6.4, height: 4, rx: 1, fill: '#e3b95c', stroke: '#3c3a46', 'stroke-width': '1.2' }));
+            inner.appendChild(svgEl('circle', { cx: x, cy: y + 9.5, r: 10, fill: color, stroke: '#3c3a46', 'stroke-width': '1.9' }));
+            inner.appendChild(svgEl('circle', { cx: x - 3.2, cy: y + 6, r: 2.3, fill: '#fff', opacity: '0.58' }));
+            if (note.photo) {
+              // tiny golden sparkle dot to hint there's a photo attached
+              inner.appendChild(svgEl('circle', { cx: x + 6.5, cy: y + 15.5, r: 3.1, fill: '#fbf6e9', stroke: '#3c3a46', 'stroke-width': '1.1' }));
+              inner.appendChild(svgEl('circle', { cx: x + 6.5, cy: y + 15.5, r: 1.2, fill: '#c4313f' }));
+            }
+          }
+          g.appendChild(inner);
+
+          g.addEventListener('click', () => openNoteModal(idx));
+          g.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openNoteModal(idx); }
+          });
+
+          ornGroup.appendChild(g);
+        });
+      }
+
+      function renderBoard(){
+        boardGrid.innerHTML = '';
+        if (publicNotes.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'xmas-empty';
+          empty.textContent = 'no public notes on the tree yet. write the first one above and hang it up!';
+          boardGrid.appendChild(empty);
+          return;
+        }
+
+        publicNotes.forEach((note, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'xmas-note-card';
+          const rot = ((idx % 5) - 2) * 0.9;
+          const trot = ((idx % 3) - 1) * 2.5;
+          card.style.setProperty('--rot', rot.toFixed(1) + 'deg');
+          card.style.setProperty('--trot', trot.toFixed(1) + 'deg');
+
+          const tape = document.createElement('span');
+          tape.className = 'xmas-tape ' + TAPE_CLASSES[idx % TAPE_CLASSES.length];
+          tape.setAttribute('aria-hidden', 'true');
+          card.appendChild(tape);
+
+          const p = document.createElement('p');
+          p.textContent = note.text;
+          card.appendChild(p);
+
+          const safePhoto = safeImageUrl(note.photo);
+          if (safePhoto) {
+            const wrap = document.createElement('div');
+            wrap.className = 'xmas-card-img';
+            const img = document.createElement('img');
+            img.src = safePhoto;
+            img.alt = 'photo attached to note';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            wrap.appendChild(img);
+            card.appendChild(wrap);
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'xmas-card-meta';
+          const who = document.createElement('strong');
+          who.textContent = note.name || 'anonymous';
+          const when = document.createElement('span');
+          when.textContent = formatNoteDate(note.createdAt);
+          meta.appendChild(who);
+          meta.appendChild(when);
+          card.appendChild(meta);
+
+          card.addEventListener('click', () => openNoteModal(idx));
+          boardGrid.appendChild(card);
+        });
+      }
+
+      async function loadPublicNotes(){
+        if (isLoading) return;
+        isLoading = true;
+        refreshBtn.disabled = true;
+        treeHint.textContent = 'loading ornaments...';
+        try {
+          const q = query(collection(db, 'tree_messages'), orderBy('createdAt', 'desc'), limit(60));
+          const snap = await getDocs(q);
+          publicNotes = snap.docs.map(d => {
+            const data = d.data() || {};
+            return {
+              id: d.id,
+              text: typeof data.text === 'string' ? data.text : '',
+              name: typeof data.name === 'string' ? data.name : '',
+              photo: safeImageUrl(data.photo),
+              color: Number.isInteger(data.color) ? data.color : undefined,
+              createdAt: data.createdAt,
+            };
+          }).filter(n => n.text.trim().length > 0);
+          loadedOnce = true;
+          renderTree();
+          renderBoard();
+        } catch (err) {
+          console.warn('tree_messages load failed', err);
+          renderTree();
+          boardGrid.innerHTML = '';
+          const msg = document.createElement('div');
+          msg.className = 'xmas-empty';
+          msg.textContent = (err && err.code === 'permission-denied')
+            ? "public notes aren't readable yet — update your Firestore rules for tree_messages to display them here."
+            : "couldn't load the tree notes right now. try refreshing in a bit!";
+          boardGrid.appendChild(msg);
+          treeHint.textContent = 'tap refresh to try again';
+        } finally {
+          isLoading = false;
+          refreshBtn.disabled = false;
+        }
+      }
+
+      // ---- modal reader ----
+      function openNoteModal(idx){
+        if (idx < 0 || idx >= publicNotes.length) return;
+        activeNoteIndex = idx;
+        const note = publicNotes[idx];
+        modalTape.className = 'xmas-tape ' + TAPE_CLASSES[idx % TAPE_CLASSES.length];
+        modalText.textContent = note.text;
+        modalName.textContent = note.name || 'anonymous';
+        modalDate.textContent = formatNoteDate(note.createdAt);
+        const safePhoto = safeImageUrl(note.photo);
+        if (safePhoto) {
+          modalPhoto.src = safePhoto;
+          modalPWrap.hidden = false;
+        } else {
+          modalPhoto.removeAttribute('src');
+          modalPWrap.hidden = true;
+        }
+        modalIdx.textContent = `${idx + 1} / ${publicNotes.length}`;
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= publicNotes.length - 1;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        modalClose.focus({ preventScroll: true });
+      }
+
+      function closeNoteModal(){
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        activeNoteIndex = -1;
+      }
+
+      modalClose.addEventListener('click', closeNoteModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeNoteModal(); });
+      prevBtn.addEventListener('click', () => openNoteModal(activeNoteIndex - 1));
+      nextBtn.addEventListener('click', () => openNoteModal(activeNoteIndex + 1));
+
+      // ---- open / close tree view ----
+      function openTree(updateHash = true){
+        isOpen = true;
+        view.style.transform = '';
+        backdrop.style.opacity = '';
+        document.body.classList.remove('xmas-dragging');
+        document.body.classList.add('xmas-open');
+        view.setAttribute('aria-hidden', 'false');
+        tab.setAttribute('aria-expanded', 'true');
+        if (window.siteScroll) window.siteScroll.lock();
+        if (updateHash && location.hash !== '#tree') {
+          history.replaceState(null, '', '#tree');
+        }
+        if (!loadedOnce) loadPublicNotes();
+      }
+
+      function closeTree(updateHash = true){
+        closeNoteModal();
+        isOpen = false;
+        view.style.transform = '';
+        backdrop.style.opacity = '';
+        document.body.classList.remove('xmas-dragging');
+        document.body.classList.remove('xmas-open');
+        view.setAttribute('aria-hidden', 'true');
+        tab.setAttribute('aria-expanded', 'false');
+        if (window.siteScroll) window.siteScroll.unlock();
+        if (updateHash && location.hash === '#tree') {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      }
+
+      tab.addEventListener('click', () => openTree());
+      backBtn.addEventListener('click', () => closeTree());
+      backdrop.addEventListener('click', () => closeTree());
+      refreshBtn.addEventListener('click', () => loadPublicNotes());
+      jumpBtn.addEventListener('click', () => {
+        boardSec.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!isOpen) return;
+        if (e.key === 'Escape') {
+          if (modal.classList.contains('open')) closeNoteModal();
+          else closeTree();
+        } else if (modal.classList.contains('open')) {
+          if (e.key === 'ArrowLeft') openNoteModal(activeNoteIndex - 1);
+          if (e.key === 'ArrowRight') openNoteModal(activeNoteIndex + 1);
+        }
+      });
+
+      // ---- smooth horizontal touch swipe ----
+      let swipe = null;
+
+      function shouldIgnoreSwipeStart(target){
+        if (!target) return true;
+        if (document.getElementById('artFullscreen')?.classList.contains('open')) return true;
+        if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+        if (modal.classList.contains('open')) return true;
+        if (!isOpen) {
+          if (target.closest('#manualPanel')) return true;
+          // don't steal drags meant for the interactive 3D flower canvas
+          const liveStage = document.querySelector('#flowerBed .stage.live canvas');
+          if (liveStage && target === liveStage) return true;
+          if (target.closest('.msg-form')) return true;
+        }
+        return false;
+      }
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) { swipe = null; return; }
+        if (shouldIgnoreSwipeStart(e.target)) { swipe = null; return; }
+        const t = e.touches[0];
+        swipe = {
+          x0: t.clientX,
+          y0: t.clientY,
+          lastX: t.clientX,
+          lastTime: performance.now(),
+          vx: 0,
+          locked: null, // 'h' or 'v'
+          wasOpen: isOpen,
+        };
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!swipe || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - swipe.x0;
+        const dy = t.clientY - swipe.y0;
+        const now = performance.now();
+        const dt = Math.max(1, now - swipe.lastTime);
+        swipe.vx = (t.clientX - swipe.lastX) / dt; // px/ms
+        swipe.lastX = t.clientX;
+        swipe.lastTime = now;
+
+        if (!swipe.locked) {
+          if (Math.abs(dx) < 14 && Math.abs(dy) < 14) return;
+          if (Math.abs(dx) > Math.abs(dy) * 1.35) {
+            // Only lock horizontal drag in the valid direction
+            if (!swipe.wasOpen && dx < 0) swipe.locked = 'h';
+            else if (swipe.wasOpen && dx > 0) swipe.locked = 'h';
+            else { swipe = null; return; }
+          } else {
+            swipe.locked = 'v';
+            return;
+          }
+        }
+
+        if (swipe.locked !== 'h') return;
+        if (e.cancelable) e.preventDefault();
+        const vw = window.innerWidth || 1;
+        document.body.classList.add('xmas-dragging');
+
+        if (!swipe.wasOpen) {
+          const progress = Math.min(1, Math.max(0, -dx / vw));
+          view.style.transform = `translate3d(${((1 - progress) * 100).toFixed(2)}%, 0, 0)`;
+          backdrop.style.opacity = String((progress * 1).toFixed(3));
+        } else {
+          const progress = Math.min(1, Math.max(0, dx / vw));
+          view.style.transform = `translate3d(${(progress * 100).toFixed(2)}%, 0, 0)`;
+          backdrop.style.opacity = String((1 - progress).toFixed(3));
+        }
+      }, { passive: false });
+
+      function endSwipe(){
+        if (!swipe) return;
+        const s = swipe;
+        swipe = null;
+        if (s.locked !== 'h') return;
+
+        const vw = window.innerWidth || 1;
+        const dx = s.lastX - s.x0;
+        document.body.classList.remove('xmas-dragging');
+        view.style.transform = '';
+        backdrop.style.opacity = '';
+
+        if (!s.wasOpen) {
+          const shouldOpen = (-dx / vw > 0.2) || s.vx < -0.35;
+          if (shouldOpen) openTree();
+          else closeTree(false);
+        } else {
+          const shouldClose = (dx / vw > 0.2) || s.vx > 0.35;
+          if (shouldClose) closeTree();
+          else openTree(false);
+        }
+      }
+
+      document.addEventListener('touchend', endSwipe, { passive: true });
+      document.addEventListener('touchcancel', endSwipe, { passive: true });
+
+      // ---- composer controls ----
+      function setVisibility(next){
+        visibility = next === 'private' ? 'private' : 'public';
+        visBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.vis === visibility)));
+        if (visibility === 'public') {
+          visNote.textContent = 'hangs on the tree for everyone to read';
+          submitBtn.textContent = 'hang it on da tri';
+        } else {
+          visNote.textContent = 'sent privately — only i can read it mwehe';
+          submitBtn.textContent = 'seal & send privately';
+        }
+      }
+      visBtns.forEach(btn => btn.addEventListener('click', () => setVisibility(btn.dataset.vis)));
+
+      textInput.addEventListener('input', () => {
+        charCount.textContent = String(textInput.value.length);
+      });
+
+      function clearTreePhoto(){
+        if (treePendingThumb) URL.revokeObjectURL(treePendingThumb);
+        treePendingPhoto = null;
+        treePendingThumb = null;
+        pPreview.hidden = true;
+        pInput.value = '';
+      }
+
+      pBtn.addEventListener('click', () => pInput.click());
+      pInput.addEventListener('change', async () => {
+        const file = pInput.files && pInput.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          setTreeStatus('images only, please.');
+          pInput.value = '';
+          return;
+        }
+        try {
+          const blob = await compressPhoto(file);
+          if (treePendingThumb) URL.revokeObjectURL(treePendingThumb);
+          treePendingPhoto = blob;
+          treePendingThumb = URL.createObjectURL(blob);
+          pThumb.src = treePendingThumb;
+          pPreview.hidden = false;
+        } catch (err) {
+          console.warn('tree photo preview failed', err);
+          setTreeStatus("couldn't read that image.");
+          pInput.value = '';
+        }
+      });
+      pClear.addEventListener('click', clearTreePhoto);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = textInput.value.trim();
+        const name = nameInput.value.trim().slice(0, 40);
+        if (!text) { setTreeStatus('write something first!'); textInput.focus(); return; }
+        if (Date.now() - lastTreeSent < COOLDOWN_MS) {
+          setTreeStatus('give it a few seconds before sending another.');
+          return;
+        }
+        // honeypot: pretend it worked for bots
+        if (hpInput.value) {
+          form.reset();
+          charCount.textContent = '0';
+          clearTreePhoto();
+          setTreeStatus(visibility === 'public' ? 'hung on the tree!' : 'sent privately!', true);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          let photoURL = null;
+          if (treePendingPhoto) {
+            setTreeStatus('uploading photo…', true);
+            try {
+              photoURL = await uploadPhoto(treePendingPhoto);
+            } catch (err) {
+              console.warn('tree photo upload failed', err);
+              setTreeStatus("the photo didn't upload, try again.");
+              return;
+            }
+          }
+
+          if (visibility === 'public') {
+            const color = Math.floor(Math.random() * ORN_COLORS.length);
+            const payload = { text, createdAt: serverTimestamp(), color };
+            if (name) payload.name = name;
+            if (photoURL) payload.photo = photoURL;
+            const ref = await addDoc(collection(db, 'tree_messages'), payload);
+            publicNotes.unshift({
+              id: ref.id,
+              text,
+              name,
+              photo: safeImageUrl(photoURL),
+              color,
+              createdAt: new Date(),
+              isNew: true,
+            });
+            loadedOnce = true;
+            renderTree();
+            renderBoard();
+            setTreeStatus('hung on the tree! merry christmas ♡', true);
+          } else {
+            const payload = { text, createdAt: serverTimestamp() };
+            if (name) payload.name = name;
+            if (photoURL) payload.photo = photoURL;
+            await addDoc(collection(db, 'messages'), payload);
+            setTreeStatus('sent privately — only kyn can see it ♡', true);
+          }
+
+          lastTreeSent = Date.now();
+          textInput.value = '';
+          nameInput.value = '';
+          charCount.textContent = '0';
+          clearTreePhoto();
+        } catch (err) {
+          console.warn('tree message failed', err);
+          if (err && err.code === 'permission-denied') {
+            setTreeStatus(visibility === 'public'
+              ? 'blocked by Firestore rules — update rules for tree_messages.'
+              : 'blocked by Firestore rules — update rules for optional name in messages.');
+          } else {
+            setTreeStatus("didn't go through, try again.");
+          }
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      // open directly if someone visits /#tree
+      if (location.hash === '#tree') openTree(false);
+    })();
   </script>
 
+
+<script>
+/* ---------------------------------------------------------------------------
+   SNOW — a plain-JS port of React Bits' <PixelSnow /> (no React needed).
+   Same WebGL2 engine and props; createPixelSnow(container, options) returns
+   { set(partialOptions), destroy() }. One extra option, `hidden`, stops the
+   loop completely (used when a layer is off-screen or under the flower night).
+   --------------------------------------------------------------------------- */
+(function(){
+'use strict';
+
+const SPRITES = {
+  square: [
+    ['@'],
+    ['oo', 'oo'],
+    ['xox', 'o@o', 'xox'],
+    ['xoox', 'o@@o', 'o@@o', 'xoox'],
+    ['xooox', 'oo@oo', 'o@@@o', 'oo@oo', 'xooox'],
+    ['xox', 'o@o', 'xox'],
+    ['xoox', 'o@@o', 'o@@o', 'xoox'],
+    ['xooox', 'oo@oo', 'o@@@o', 'oo@oo', 'xooox']
+  ],
+  round: [
+    ['@'],
+    ['.x.', 'x@x', '.x.'],
+    ['.xx.', 'x@@x', 'x@@x', '.xx.'],
+    ['.xxx.', 'xo@ox', 'x@@@x', 'xo@ox', '.xxx.'],
+    ['..xxx..', '.xooox.', 'xoo@oox', 'xo@@@ox', 'xoo@oox', '.xooox.', '..xxx..'],
+    ['.xx.', 'x@@x', 'x@@x', '.xx.'],
+    ['.xxx.', 'xo@ox', 'x@@@x', 'xo@ox', '.xxx.'],
+    ['..xxx..', '.xooox.', 'xoo@oox', 'xo@@@ox', 'xoo@oox', '.xooox.', '..xxx..']
+  ],
+  snowflake: [
+    ['@'],
+    ['.x.', 'x@x', '.x.'],
+    ['..x..', 'x.o.x', '.o@o.', 'x.o.x', '..x..'],
+    ['...x...', '.x.o.x.', '..ooo..', 'xoo@oox', '..ooo..', '.x.o.x.', '...x...'],
+    [
+      '....x....', '.x..o..x.', '..o.o.o..', '...ooo...', 'xooo@ooox',
+      '...ooo...', '..o.o.o..', '.x..o..x.', '....x....'
+    ],
+    ['x...x', '.o.o.', '..@..', '.o.o.', 'x...x'],
+    ['x..x..x', '.o.o.o.', '..ooo..', 'xoo@oox', '..ooo..', '.o.o.o.', 'x..x..x'],
+    [
+      'x...x...x', '.o..o..o.', '..o.o.o..', '...ooo...', 'xooo@ooox',
+      '...ooo...', '..o.o.o..', '.o..o..o.', 'x...x...x'
+    ]
+  ]
+};
+
+const VARIANTS = ['square', 'round', 'snowflake'];
+const CELL = 9;
+const LEVELS = 5;
+const SLOTS = 8;
+const MAX_FLAKES = 4000;
+const LEVEL_WEIGHTS = [0.46, 0.27, 0.15, 0.08, 0.04];
+const LEVEL_FALL = [16, 24, 34, 48, 66];
+const LEVEL_LIGHT = [0.42, 0.58, 0.76, 0.92, 1];
+const INTRO_SECONDS = 1.4;
+
+const QUAD_VERTEX = `#version 300 es
+in vec2 aPosition;
+void main() {
+  gl_Position = vec4(aPosition, 0.0, 1.0);
+}`;
+
+const FLAKE_VERTEX = `#version 300 es
+in vec2 aCorner;
+in vec4 aFlake;
+uniform vec2 uGrid;
+uniform vec4 uSizes;
+uniform float uLargest;
+flat out ivec2 vOrigin;
+flat out ivec2 vCell;
+flat out int vSize;
+flat out float vLight;
+void main() {
+  int index = int(aFlake.z + 0.5);
+  int slot = index % ${SLOTS};
+  int variant = index / ${SLOTS};
+  int level = slot < ${LEVELS} ? slot : slot - 3;
+  float size = level == 0 ? 1.0 : (level == 1 ? uSizes.x : (level == 2 ? uSizes.y : (level == 3 ? uSizes.z : uLargest)));
+  vec2 origin = floor(aFlake.xy) - floor(size * 0.5);
+  origin.y = uGrid.y - origin.y - size;
+  vec2 corner = origin + (aCorner * 0.5 + 0.5) * size;
+  gl_Position = vec4(corner / uGrid * 2.0 - 1.0, 0.0, 1.0);
+  vOrigin = ivec2(origin);
+  vCell = ivec2(slot * ${CELL}, variant * ${CELL});
+  vSize = int(size);
+  vLight = aFlake.w;
+}`;
+
+const FLAKE_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uAtlas;
+flat in ivec2 vOrigin;
+flat in ivec2 vCell;
+flat in int vSize;
+flat in float vLight;
+out vec4 outColor;
+void main() {
+  ivec2 local = ivec2(gl_FragCoord.xy) - vOrigin;
+  if (local.x < 0 || local.y < 0 || local.x >= vSize || local.y >= vSize) discard;
+  vec4 texel = texelFetch(uAtlas, vCell + local, 0);
+  if (texel.r < 0.5) discard;
+  outColor = vec4(vLight, texel.g * vLight, 0.0, 1.0);
+}`;
+
+const PILE = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uPile;
+uniform float uTime;
+uniform float uLight;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  float height = texelFetch(uPile, ivec2(cell.x, 0), 0).r;
+  float row = float(cell.y);
+  if (row >= floor(height + 0.5)) discard;
+  float below = floor(height + 0.5) - row;
+  float crest = below <= 1.0 ? 1.0 : 0.0;
+  ivec2 bayerCell = cell & 3;
+  int bayerIndex = bayerCell.x + bayerCell.y * 4;
+  float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  float threshold = (bayer[bayerIndex] + 0.5) / 16.0;
+  float shade = clamp((below - 1.0) / 9.0, 0.0, 1.0) * 3.0;
+  float step3 = floor(shade) + step(threshold, fract(shade));
+  float body = 0.94 - step3 * 0.13;
+  float glint = below <= 3.0 ? step(0.992, hash(vec2(cell) + floor(uTime * 1.1 + hash(vec2(cell.yx)) * 9.0))) : 0.0;
+  float core = crest * 0.6 + glint;
+  outColor = vec4(body, core, 0.0, 1.0) * uLight;
+}`;
+
+const DOWN = `#version 300 es
+precision highp float;
+uniform sampler2D uSource;
+uniform vec2 uTexel;
+uniform vec2 uTarget;
+out vec4 outColor;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uTarget;
+  vec4 sum = texture(uSource, uv) * 4.0;
+  sum += texture(uSource, uv - uTexel);
+  sum += texture(uSource, uv + uTexel);
+  sum += texture(uSource, uv + vec2(uTexel.x, -uTexel.y));
+  sum += texture(uSource, uv - vec2(uTexel.x, -uTexel.y));
+  outColor = sum / 8.0;
+}`;
+
+const UP = `#version 300 es
+precision highp float;
+uniform sampler2D uSource;
+uniform sampler2D uBase;
+uniform vec2 uTexel;
+uniform vec2 uTarget;
+out vec4 outColor;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uTarget;
+  vec2 h = uTexel * 0.5;
+  vec4 sum = texture(uSource, uv + vec2(-h.x * 2.0, 0.0));
+  sum += texture(uSource, uv + vec2(h.x * 2.0, 0.0));
+  sum += texture(uSource, uv + vec2(0.0, -h.y * 2.0));
+  sum += texture(uSource, uv + vec2(0.0, h.y * 2.0));
+  sum += texture(uSource, uv + vec2(-h.x, h.y)) * 2.0;
+  sum += texture(uSource, uv + h) * 2.0;
+  sum += texture(uSource, uv + vec2(h.x, -h.y)) * 2.0;
+  sum += texture(uSource, uv - h) * 2.0;
+  outColor = (sum / 12.0 + texture(uBase, uv)) * 0.5;
+}`;
+
+const COMPOSITE = `#version 300 es
+precision highp float;
+uniform sampler2D uSnow;
+uniform sampler2D uGlowMap;
+uniform vec2 uResolution;
+uniform vec2 uGrid;
+uniform float uPixel;
+uniform vec3 uColor;
+uniform float uBrightness;
+uniform float uGlow;
+uniform float uFade;
+uniform float uOpacity;
+uniform float uLightMode;
+out vec4 outColor;
+
+float smootherstep(float edge, float x) {
+  float t = clamp(x / max(edge, 0.0001), 0.0, 1.0);
+  return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution;
+  ivec2 cell = ivec2(floor(gl_FragCoord.xy / uPixel));
+  vec4 snow = texelFetch(uSnow, clamp(cell, ivec2(0), ivec2(uGrid) - 1), 0);
+  vec2 glow = texture(uGlowMap, gl_FragCoord.xy / (uGrid * uPixel)).rg;
+  float edge = uFade * 0.5;
+  float mask = smootherstep(edge, uv.x) * smootherstep(edge, 1.0 - uv.x) * smootherstep(edge, uv.y) * smootherstep(edge, 1.0 - uv.y);
+  mask *= uOpacity;
+  float body = clamp(snow.r * uBrightness, 0.0, 1.0);
+  float core = clamp(snow.g * uBrightness, 0.0, 1.0);
+  float halo = clamp(glow.r * uGlow * uBrightness, 0.0, 1.0);
+  if (uLightMode > 0.5) {
+    vec3 tint = mix(uColor, vec3(1.0), clamp(core / max(body, 0.001), 0.0, 1.0) * 0.45);
+    float alpha = body * 0.95;
+    vec4 color = vec4(tint * alpha, alpha);
+    float soft = halo * 0.22 * (1.0 - alpha);
+    color += vec4(uColor * soft, soft);
+    outColor = color * mask;
+  } else {
+    vec3 color = uColor * (body * 0.82 + core * 0.18) + uColor * halo * 0.55;
+    color = 1.0 - exp(-color * 1.6);
+    color *= mask;
+    outColor = vec4(color, max(color.r, max(color.g, color.b)));
+  }
+}`;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+const seeded = seed => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const compile = (gl, type, source) => {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  gl.deleteShader(shader);
+  return null;
+};
+
+const link = (gl, vertexSource, fragmentSource, attributes) => {
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+  const program = gl.createProgram();
+  if (!vertex || !fragment || !program) return null;
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  attributes.forEach((name, index) => gl.bindAttribLocation(program, index, name));
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  const uniforms = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < count; i++) {
+    const info = gl.getActiveUniform(program, i);
+    if (info) uniforms[info.name] = gl.getUniformLocation(program, info.name);
+  }
+  return { program, uniforms };
+};
+
+const buildAtlas = () => {
+  const width = CELL * SLOTS;
+  const height = CELL * VARIANTS.length;
+  const data = new Uint8Array(width * height * 4);
+  VARIANTS.forEach((variant, row) => {
+    SPRITES[variant].forEach((rows, level) => {
+      rows.forEach((line, y) => {
+        for (let x = 0; x < line.length; x++) {
+          const mark = line[x];
+          if (mark === '.') continue;
+          const offset = ((row * CELL + y) * width + level * CELL + x) * 4;
+          data[offset] = 255;
+          data[offset + 1] = mark === '@' ? 255 : mark === 'o' ? 128 : 0;
+          data[offset + 3] = 255;
+        }
+      });
+    });
+  });
+  return { data, width, height };
+};
+
+const DEFAULTS = {
+  color: '#ffffff', variant: 'snowflake', density: 0.5, speed: 1, wind: 0.25,
+  sway: 0.5, flakeSize: 1, pixelSize: 3, depth: 0.6, brightness: 1, glow: 0.8,
+  twinkle: 0.35, accumulate: false, mouseInteraction: true, intro: true,
+  fade: 0, opacity: 1, lightMode: false, paused: false, hidden: false, dpr: undefined
+};
+
+const normalize = o => ({
+  color: String(o.color),
+  variant: Math.max(0, VARIANTS.indexOf(o.variant)),
+  density: clamp(o.density, 0, 1),
+  speed: o.speed,
+  wind: clamp(o.wind, -2, 2),
+  sway: Math.max(0, o.sway),
+  flakeSize: clamp(o.flakeSize, 0, 2),
+  pixelSize: Math.round(clamp(o.pixelSize, 1, 12)),
+  depth: clamp(o.depth, 0, 1),
+  brightness: Math.max(0, o.brightness),
+  glow: Math.max(0, o.glow),
+  twinkle: clamp(o.twinkle, 0, 1),
+  accumulate: o.accumulate,
+  mouseInteraction: o.mouseInteraction,
+  intro: o.intro,
+  fade: clamp(o.fade, 0, 1),
+  opacity: clamp(o.opacity, 0, 1),
+  lightMode: o.lightMode,
+  paused: o.paused,
+  hidden: o.hidden,
+  dpr: o.dpr
+});
+
+function createPixelSnow(container, options) {
+  const noop = { set() {}, destroy() {} };
+  const canvas = document.createElement('canvas');
+  canvas.className = 'pixel-snow-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  container.appendChild(canvas);
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false
+  });
+  if (!gl) { canvas.remove(); return noop; }
+
+  const programs = {
+    flake: link(gl, FLAKE_VERTEX, FLAKE_FRAGMENT, ['aCorner', 'aFlake']),
+    pile: link(gl, QUAD_VERTEX, PILE, ['aPosition']),
+    down: link(gl, QUAD_VERTEX, DOWN, ['aPosition']),
+    up: link(gl, QUAD_VERTEX, UP, ['aPosition']),
+    composite: link(gl, QUAD_VERTEX, COMPOSITE, ['aPosition'])
+  };
+  if (Object.values(programs).some(entry => !entry)) { canvas.remove(); return noop; }
+
+  const userOptions = Object.assign({}, DEFAULTS, options);
+  let settings = normalize(userOptions);
+
+  const atlas = buildAtlas();
+  const atlasTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, atlas.width, atlas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, atlas.data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
+  const quadBuffer = gl.createBuffer();
+  const quadVao = gl.createVertexArray();
+  gl.bindVertexArray(quadVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  const cornerBuffer = gl.createBuffer();
+  const instanceBuffer = gl.createBuffer();
+  const flakeVao = gl.createVertexArray();
+  gl.bindVertexArray(flakeVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(1, 1);
+  gl.bindVertexArray(null);
+
+  const createTarget = filter => {
+    const target = { texture: gl.createTexture(), framebuffer: gl.createFramebuffer(), width: 0, height: 0 };
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return target;
+  };
+  const sizeTarget = (target, width, height) => {
+    if (target.width === width && target.height === height) return;
+    target.width = width;
+    target.height = height;
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.texture, 0);
+  };
+  const snow = createTarget(gl.NEAREST);
+  const pileTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, pileTexture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  let pile = new Float32Array(0);
+  let pileWidth = 0;
+  const down = [createTarget(gl.LINEAR), createTarget(gl.LINEAR), createTarget(gl.LINEAR)];
+  const up = [createTarget(gl.LINEAR), createTarget(gl.LINEAR)];
+
+  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+  const colorCache = new Map();
+  const toRgb = value => {
+    if (colorCache.has(value)) return colorCache.get(value);
+    let rgb = [1, 1, 1];
+    if (probe) {
+      probe.clearRect(0, 0, 1, 1);
+      probe.fillStyle = '#ffffff';
+      probe.fillStyle = value;
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+      rgb = [r / 255, g / 255, b / 255];
+    }
+    colorCache.set(value, rgb);
+    return rgb;
+  };
+
+  const rng = seeded(4271);
+  const flakes = [];
+  const view = { width: 1, height: 1, ratio: 1, pixel: 1, gridWidth: 1, gridHeight: 1 };
+  const pointer = { x: 0, y: 0, vx: 0, vy: 0, inside: false, time: 0 };
+  const state = { time: 0, intro: settings.intro && !reduce ? 0 : 1, push: 0 };
+  const instances = new Float32Array(MAX_FLAKES * 4);
+  let raf = 0;
+  let last = 0;
+  let visible = true;
+
+  const pickLevel = (r, s) => {
+    const shift = s.flakeSize - 1;
+    let total = 0;
+    const weights = LEVEL_WEIGHTS.map((weight, level) => weight * Math.pow(2.2, shift * (level - 1.5)));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    for (let level = 0; level < LEVELS; level++) {
+      total += weights[level] / sum;
+      if (r <= total) return level;
+    }
+    return LEVELS - 1;
+  };
+
+  const spawn = (flake, s, top) => {
+    flake.level = pickLevel(rng(), s);
+    flake.x = rng() * (view.width + 40) - 20;
+    flake.y = top ? -10 - rng() * 30 : rng() * view.height;
+    flake.vx = 0;
+    flake.vy = LEVEL_FALL[flake.level];
+    flake.phase = rng() * Math.PI * 2;
+    flake.rate = 0.6 + rng() * 0.9;
+    flake.sparkle = rng() * 100;
+    flake.drift = 0.7 + rng() * 0.6;
+    flake.alt = rng() < 0.5;
+    flake.reveal = rng();
+    flake.levelSize = s.flakeSize;
+  };
+
+  const populate = s => {
+    const target = Math.round(clamp((view.width * view.height * s.density) / 1100, 0, MAX_FLAKES));
+    while (flakes.length < target) {
+      const flake = {};
+      spawn(flake, s, false);
+      flakes.push(flake);
+    }
+    if (flakes.length > target) flakes.length = target;
+  };
+
+  const simulate = (s, dt) => {
+    const fall = s.speed;
+    const windSpeed = s.wind * 46;
+    const radius = 120;
+    const pushing = state.push > 0.001 && pointer.inside;
+    const margin = 24;
+    const settle = s.accumulate && fall > 0 && pile.length > 0;
+    for (const flake of flakes) {
+      if (flake.levelSize !== s.flakeSize) {
+        flake.level = pickLevel(rng(), s);
+        flake.levelSize = s.flakeSize;
+      }
+      const level = flake.level;
+      const parallax = 1 - s.depth * (1 - (level + 1) / LEVELS) * 0.75;
+      const swing = Math.sin(state.time * flake.rate + flake.phase) * s.sway * (6 + level * 7);
+      const targetX = (windSpeed * parallax + swing) * flake.drift;
+      const targetY = LEVEL_FALL[level] * parallax * fall * flake.drift;
+      const ease = 1 - Math.exp(-dt * 2.2);
+      flake.vx += (targetX - flake.vx) * ease;
+      flake.vy += (targetY - flake.vy) * ease;
+      if (pushing) {
+        const dx = flake.x - pointer.x;
+        const dy = flake.y - pointer.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < radius && distance > 0.001) {
+          const near = 1 - distance / radius;
+          const repel = near * near * near * state.push * 1500 * dt;
+          const carry = near * near * state.push * dt * 5;
+          flake.vx += (dx / distance) * repel + pointer.vx * carry;
+          flake.vy += (dy / distance) * repel + pointer.vy * carry;
+        }
+      }
+      flake.x += flake.vx * dt;
+      flake.y += flake.vy * dt;
+      if (settle) {
+        const column = Math.floor(flake.x / view.pixel);
+        if (column >= 0 && column < pile.length) {
+          const surface = view.height - pile[column] * view.pixel;
+          if (flake.y >= surface && pile[column] > 0.5) {
+            const reach = level;
+            for (let k = -reach; k <= reach; k++) {
+              const index = column + k;
+              if (index >= 0 && index < pile.length)
+                pile[index] += (0.35 + level * 0.15) * (1 - Math.abs(k) / (reach + 1));
+            }
+            spawn(flake, s, true);
+            flake.reveal = -1;
+            continue;
+          }
+        }
+      }
+      if (fall >= 0 ? flake.y > view.height + margin : flake.y < -margin) {
+        spawn(flake, s, true);
+        flake.reveal = -1;
+        if (fall < 0) flake.y = view.height + 10 + rng() * 30;
+      }
+      if (flake.x < -margin) flake.x += view.width + margin * 2;
+      else if (flake.x > view.width + margin) flake.x -= view.width + margin * 2;
+    }
+  };
+
+  const settlePile = (s, dt) => {
+    if (!pile.length) return;
+    const cap = Math.max(4, view.gridHeight * 0.08);
+    if (s.accumulate && s.speed > 0) {
+      const grow = (0.25 + s.density * 0.9) * dt * Math.min(1, s.speed);
+      for (let i = 0; i < pile.length; i++) {
+        const dune = 0.55 + 0.45 * Math.sin(i * 0.045 + Math.sin(i * 0.013) * 2.1) * Math.sin(i * 0.021 + 1.3);
+        if (pile[i] < cap * dune) pile[i] += grow * (0.6 + 0.8 * dune);
+      }
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      const forward = pass === 0;
+      for (let k = 0; k < pile.length - 1; k++) {
+        const i = forward ? k : pile.length - 2 - k;
+        const difference = pile[i] - pile[i + 1];
+        if (Math.abs(difference) > 1.2) {
+          const move = (Math.abs(difference) - 1.2) * 0.5 * Math.sign(difference);
+          pile[i] -= move;
+          pile[i + 1] += move;
+        }
+      }
+    }
+    for (let i = 0; i < pile.length; i++) {
+      const excess = Math.max(0, pile[i] - cap);
+      const rate = s.accumulate && s.speed > 0 ? excess * 0.8 : 2 + pile[i] * 0.6;
+      pile[i] = Math.max(0, pile[i] - rate * dt);
+    }
+  };
+
+  const run = (entry, target, width, height) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.framebuffer : null);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(entry.program);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+
+  const bindTexture = (entry, name, unit, texture) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(entry.uniforms[name], unit);
+  };
+
+  const render = () => {
+    const s = settings;
+    sizeTarget(snow, view.gridWidth, view.gridHeight);
+    let count = 0;
+    const sizes = SPRITES[VARIANTS[s.variant]].map(rows => rows.length);
+    const sweep = state.intro * 1.75;
+    for (const flake of flakes) {
+      const level = flake.level;
+      const depthLight = 1 - s.depth * (1 - LEVEL_LIGHT[level]);
+      const spark = Math.pow(Math.max(0, Math.sin(state.time * 0.9 + flake.sparkle)), 60) * s.twinkle;
+      const reveal =
+        flake.reveal < 0 || state.intro >= 1
+          ? 1
+          : clamp((sweep - flake.y / view.height - flake.reveal * 0.25) / 0.35, 0, 1);
+      if (reveal <= 0) continue;
+      const slot = level >= 2 && flake.alt ? level + 3 : level;
+      const o = count * 4;
+      instances[o] = flake.x / view.pixel;
+      instances[o + 1] = flake.y / view.pixel;
+      instances[o + 2] = s.variant * SLOTS + slot;
+      instances[o + 3] = Math.min(1, depthLight * (0.85 + spark * 0.6)) * reveal * reveal;
+      count++;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, snow.framebuffer);
+    gl.viewport(0, 0, snow.width, snow.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (pile.length && pile.some(height => height > 0.4)) {
+      gl.bindTexture(gl.TEXTURE_2D, pileTexture);
+      if (pileWidth !== pile.length) {
+        pileWidth = pile.length;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, pileWidth, 1, 0, gl.RED, gl.FLOAT, pile);
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, pileWidth, 1, gl.RED, gl.FLOAT, pile);
+      }
+      const pileProgram = programs.pile;
+      gl.useProgram(pileProgram.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, pileTexture);
+      gl.uniform1i(pileProgram.uniforms.uPile, 0);
+      gl.uniform1f(pileProgram.uniforms.uTime, state.time);
+      gl.uniform1f(pileProgram.uniforms.uLight, 1 - s.depth * 0.1);
+      gl.bindVertexArray(quadVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (count > 0) {
+      const flake = programs.flake;
+      gl.useProgram(flake.program);
+      gl.uniform2f(flake.uniforms.uGrid, snow.width, snow.height);
+      gl.uniform4f(flake.uniforms.uSizes, sizes[1], sizes[2], sizes[3], 0);
+      gl.uniform1f(flake.uniforms.uLargest, sizes[4]);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTexture);
+      gl.uniform1i(flake.uniforms.uAtlas, 0);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      gl.bindVertexArray(flakeVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, instances.subarray(0, count * 4), gl.DYNAMIC_DRAW);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.disable(gl.BLEND);
+    }
+
+    gl.bindVertexArray(quadVao);
+    let source = snow;
+    for (let level = 0; level < down.length; level++) {
+      const target = down[level];
+      sizeTarget(target, Math.max(1, Math.ceil(source.width / 2)), Math.max(1, Math.ceil(source.height / 2)));
+      gl.useProgram(programs.down.program);
+      gl.uniform2f(programs.down.uniforms.uTexel, 1 / source.width, 1 / source.height);
+      gl.uniform2f(programs.down.uniforms.uTarget, target.width, target.height);
+      bindTexture(programs.down, 'uSource', 0, source.texture);
+      run(programs.down, target, target.width, target.height);
+      source = target;
+    }
+    for (let level = up.length - 1; level >= 0; level--) {
+      const from = level === up.length - 1 ? down[down.length - 1] : up[level + 1];
+      const target = up[level];
+      sizeTarget(target, down[level].width, down[level].height);
+      gl.useProgram(programs.up.program);
+      gl.uniform2f(programs.up.uniforms.uTexel, 1 / from.width, 1 / from.height);
+      gl.uniform2f(programs.up.uniforms.uTarget, target.width, target.height);
+      bindTexture(programs.up, 'uSource', 0, from.texture);
+      bindTexture(programs.up, 'uBase', 1, down[level].texture);
+      run(programs.up, target, target.width, target.height);
+    }
+
+    const composite = programs.composite;
+    const c = composite.uniforms;
+    gl.useProgram(composite.program);
+    gl.uniform2f(c.uResolution, canvas.width, canvas.height);
+    gl.uniform2f(c.uGrid, snow.width, snow.height);
+    gl.uniform1f(c.uPixel, view.pixel * view.ratio);
+    gl.uniform3fv(c.uColor, toRgb(s.color));
+    gl.uniform1f(c.uBrightness, s.brightness);
+    gl.uniform1f(c.uGlow, s.glow);
+    gl.uniform1f(c.uFade, s.fade);
+    gl.uniform1f(c.uOpacity, s.opacity);
+    gl.uniform1f(c.uLightMode, s.lightMode ? 1 : 0);
+    bindTexture(composite, 'uSnow', 0, snow.texture);
+    bindTexture(composite, 'uGlowMap', 1, up[0].texture);
+    run(composite, null, canvas.width, canvas.height);
+  };
+
+  const frame = now => {
+    raf = 0;
+    const s = settings;
+    if (!visible || document.hidden || s.hidden) { last = 0; return; }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+    const moving = !s.paused && !reduce;
+    if (!s.intro || reduce) state.intro = 1;
+    else if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / INTRO_SECONDS);
+    const goal = s.mouseInteraction && pointer.inside && !reduce ? 1 : 0;
+    state.push += (goal - state.push) * (1 - Math.exp(-dt * (goal ? 6 : 3)));
+    pointer.vx *= Math.exp(-dt * 6);
+    pointer.vy *= Math.exp(-dt * 6);
+    populate(s);
+    if (moving) {
+      state.time += dt;
+      simulate(s, dt);
+      settlePile(s, dt);
+    }
+    render();
+    if (moving || Math.abs(goal - state.push) > 0.001) raf = requestAnimationFrame(frame);
+    else last = 0;
+  };
+
+  const wake = () => {
+    if (!raf && visible && !document.hidden && !settings.hidden) raf = requestAnimationFrame(frame);
+  };
+
+  const resize = () => {
+    const s = settings;
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+    view.width = width;
+    view.height = height;
+    view.ratio = ratio;
+    view.pixel = Math.max(1, Math.round(s.pixelSize * ratio)) / ratio;
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    view.gridWidth = Math.max(1, Math.ceil(width / view.pixel));
+    view.gridHeight = Math.max(1, Math.ceil(height / view.pixel));
+    if (pile.length !== view.gridWidth) pile = new Float32Array(view.gridWidth);
+    populate(s);
+    render();
+    wake();
+  };
+
+  const onPointerMove = event => {
+    const rect = container.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const now = performance.now();
+    if (pointer.inside && pointer.time) {
+      const elapsed = Math.max(1, now - pointer.time) / 1000;
+      pointer.vx = clamp((x - pointer.x) / elapsed, -3000, 3000);
+      pointer.vy = clamp((y - pointer.y) / elapsed, -3000, 3000);
+    }
+    pointer.x = x;
+    pointer.y = y;
+    pointer.time = now;
+    pointer.inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+    wake();
+  };
+  const onPointerLeave = () => { pointer.inside = false; wake(); };
+  const onVisibility = () => { last = 0; wake(); };
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.documentElement.addEventListener('pointerleave', onPointerLeave);
+  document.addEventListener('visibilitychange', onVisibility);
+  resize();
+
+  let lastPixel = settings.pixelSize;
+  let lastDpr = settings.dpr;
+
+  return {
+    set(partial) {
+      Object.assign(userOptions, partial);
+      settings = normalize(userOptions);
+      if (settings.pixelSize !== lastPixel || settings.dpr !== lastDpr) {
+        lastPixel = settings.pixelSize;
+        lastDpr = settings.dpr;
+        resize();
+        return;
+      }
+      populate(settings);
+      if (!raf && !settings.hidden) render();
+      wake();
+    },
+    destroy() {
+      cancelAnimationFrame(raf);
+      resizeObserver.disconnect();
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+      for (const target of [snow, ...down, ...up]) {
+        gl.deleteTexture(target.texture);
+        gl.deleteFramebuffer(target.framebuffer);
+      }
+      for (const entry of Object.values(programs)) gl.deleteProgram(entry.program);
+      gl.deleteTexture(atlasTexture);
+      gl.deleteTexture(pileTexture);
+      gl.deleteBuffer(quadBuffer);
+      gl.deleteBuffer(cornerBuffer);
+      gl.deleteBuffer(instanceBuffer);
+      gl.deleteVertexArray(quadVao);
+      gl.deleteVertexArray(flakeVao);
+      canvas.remove();
+    }
+  };
+}
+
+/* ---------------------------------------------------------------------------
+   WIRING — which snow shows where.
+   · #snowHero: white snow over the green hero and the top of its fade band.
+   · #snowPage: icy-blue snow (lightMode) over the paper sections.
+   · Each layer is masked to its region with a soft overlap, and its loop is
+     stopped entirely when none of it is on screen.
+   · Both stop for good once the night has fully covered the screen (the
+     flower stage), and while manual mode owns the screen.
+   --------------------------------------------------------------------------- */
+const layerHero = document.getElementById('snowHero');
+const layerPage = document.getElementById('snowPage');
+const heroEl = document.getElementById('kv');
+const bedEl = document.getElementById('flowerBed');
+const manualEl = document.getElementById('manualPanel');
+if (!layerHero || !layerPage || !heroEl) return;
+
+const FADE_VH = 0.48;                     // keep in step with --kv-fade
+const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const small = window.matchMedia('(max-width: 760px)').matches;
+
+const snowHero = createPixelSnow(layerHero, {
+  color: '#ffffff', variant: 'snowflake',
+  density: small ? 0.6 : 0.9, speed: 3, wind: 2,
+  flakeSize: 0.15, pixelSize: 3, glow: 2, twinkle: 1, depth: 1,
+  fade: 0.1, mouseInteraction: fine
+});
+
+// calmer and bluer over the paper, so it doesn't fight the reading text
+const snowPage = createPixelSnow(layerPage, {
+  color: '#7ba3bf', variant: 'snowflake', lightMode: true, intro: false,
+  density: small ? 0.25 : 0.4, speed: 1.6, wind: 0.8, sway: 0.5,
+  flakeSize: 0.3, pixelSize: 3, glow: 0.6, twinkle: 0.5, depth: 1,
+  opacity: 0.9, fade: 0.1, mouseInteraction: fine, hidden: true
+});
+
+let hiddenHero = false, hiddenPage = true, queued = false;
+
+function place() {
+  queued = false;
+  const vh = window.innerHeight;
+  const fadeH = vh * FADE_VH;
+  const y0 = heroEl.getBoundingClientRect().bottom;   // where the solid green ends
+
+  layerHero.style.setProperty('--m1', (y0 + fadeH * 0.2) + 'px');
+  layerHero.style.setProperty('--m2', (y0 + fadeH * 0.65) + 'px');
+  layerPage.style.setProperty('--m1', (y0 + fadeH * 0.3) + 'px');
+  layerPage.style.setProperty('--m2', (y0 + fadeH * 0.75) + 'px');
+
+  let covered = false;
+  if (bedEl) {
+    const window45 = vh * 0.45;                       // same fade the flower stage uses
+    covered = (window45 - bedEl.getBoundingClientRect().top) / window45 >= 0.995;
+  }
+  if (manualEl && manualEl.classList.contains('on')) covered = true;
+
+  const nextHero = covered || y0 + fadeH * 0.65 <= 0;
+  const nextPage = covered || y0 + fadeH * 0.3 >= vh;
+  if (nextHero !== hiddenHero) { hiddenHero = nextHero; snowHero.set({ hidden: nextHero }); }
+  if (nextPage !== hiddenPage) { hiddenPage = nextPage; snowPage.set({ hidden: nextPage }); }
+}
+function schedule() { if (!queued) { queued = true; requestAnimationFrame(place); } }
+
+window.addEventListener('scroll', schedule, { passive: true });
+window.addEventListener('resize', schedule);
+if (manualEl && 'MutationObserver' in window) {
+  new MutationObserver(schedule).observe(manualEl, { attributes: true, attributeFilter: ['class'] });
+}
+place();
+})();
+</script>
+  <!-- ---------------- FULLSCREEN ASCII / CANVAS ART VIEWER ---------------- -->
+  <div id="artFullscreen" role="dialog" aria-modal="true" aria-label="fullscreen art viewer" aria-hidden="true" data-lenis-prevent>
+    <div id="artFsMount"></div>
+    <div class="art-fs-bar">
+      <div class="art-fs-title" id="artFsTitle"><span>01</span>koi pond</div>
+      <button type="button" class="art-fs-close" id="artFsClose" aria-label="close fullscreen art">close</button>
+    </div>
+    <div class="art-fs-hint" id="artFsHint">move or tap to ripple</div>
+  </div>
+  <script>
+  /* KoiPond.init(container) -> { destroy() }. No assets, no libraries. */
+  window.KoiPond = { init(box){
+    const cv = document.createElement('canvas'), low = document.createElement('canvas'), soft = document.createElement('canvas');
+    cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+    cv.setAttribute('aria-hidden','true'); box.appendChild(cv);
+    const ctx = cv.getContext('2d'), g = low.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const TAU = Math.PI*2, N = 18;
+    let W=1, H=1, dpr=1, cell=5, grid, raf=0, last=0, t=0, ripples=[], mouse=null, lastRip=0;
+
+    // caustics: one seamless tile, scrolled twice
+    const tile = document.createElement('canvas'); tile.width = tile.height = 128;
+    (()=>{ const c=tile.getContext('2d'), im=c.createImageData(128,128), k=TAU/128;
+      for(let y=0;y<128;y++) for(let x=0;x<128;x++){
+        const v = Math.sin(k*(3*x+y)+2*Math.sin(k*2*y)) + Math.sin(k*(-x+3*y)+2*Math.sin(k*3*x)) + Math.sin(k*(2*x-2*y));
+        im.data.set([130,235,210, Math.pow(Math.max(0,1-Math.abs(v)),3)*255], (y*128+x)*4); }
+      c.putImageData(im,0,0); })();
+    let caustic;
+
+    // loops are in 0..1 coordinates; change these to change where fish swim
+    const fish = [
+      { pts:[[.25,.35],[.55,.28],[.72,.55],[.55,.8],[.25,.68]], len:.31, speed:34, base:'#f4eee2', spots:'#d9431f', at:[[3,-.3,1],[7,.4,1.2],[12,-.1,.8]] },
+      { pts:[[.7,.75],[.3,.85],[.2,.55],[.45,.45],[.78,.5]], len:.27, speed:27, base:'#eeb52f', spots:'#fbe08a', at:[[4,0,.7],[9,0,.6]] },
+      { pts:[[.6,.2],[.82,.4],[.6,.6],[.3,.5],[.28,.22]], len:.22, speed:41, base:'#e9ecea', spots:'#27333a', at:[[5,.5,.6],[10,-.4,.8],[2,-.2,.4]] }
+    ,
+      { pts:[[.15,.5],[.4,.62],[.62,.42],[.4,.24],[.18,.3]], len:.12, speed:52, base:'#ff8a3d', spots:'#fff1d6', at:[[4,0,.8],[10,0,.6]] },
+      { pts:[[.85,.62],[.62,.9],[.38,.7],[.55,.5],[.8,.45]], len:.1, speed:48, base:'#f7f3ea', spots:'#ff5a2b', at:[[3,0,.9]] }
+    ].map((f,i)=>({ ...f, s:i*230, ox:0, oy:0 }));
+
+    const pads = [[.78,.14,.09],[.92,.23,.14],[.79,.34,.12],[.95,.4,.08],[.84,.47,.07],[.07,.75,.11],[.21,.83,.07],[.96,.7,.1],[.82,.83,.07]];
+    const blooms = [[.86,.12,.06],[.66,.27,.035],[.93,.36,.028]];
+
+    function makePath(f){
+      const P=f.pts.map(p=>[p[0]*W,p[1]*H]), n=P.length, out=[]; let d=0, prev;
+      for(let i=0;i<n;i++) for(let j=0;j<40;j++){
+        const u=j/40, [a,b,c,e]=[P[(i+n-1)%n],P[i],P[(i+1)%n],P[(i+2)%n]];
+        const q=[0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*u+(2*a[k]-5*b[k]+4*c[k]-e[k])*u*u+(3*b[k]-a[k]-3*c[k]+e[k])*u*u*u));
+        if(prev) d+=Math.hypot(q[0]-prev[0],q[1]-prev[1]);
+        out.push([q[0],q[1],d]); prev=q;
+      }
+      d+=Math.hypot(out[0][0]-prev[0],out[0][1]-prev[1]); out.push([out[0][0],out[0][1],d]);
+      f.path=out; f.total=d;
+    }
+    function at(f,s){
+      const P=f.path; s=((s%f.total)+f.total)%f.total;
+      let a=0,b=P.length-1; while(b-a>1){ const m=(a+b)>>1; P[m][2]>s ? b=m : a=m; }
+      const u=(s-P[a][2])/((P[b][2]-P[a][2])||1);
+      return [P[a][0]+(P[b][0]-P[a][0])*u, P[a][1]+(P[b][1]-P[a][1])*u];
+    }
+
+    const disc=(x,y,rx,ry,rot,fill)=>{ g.fillStyle=fill; g.beginPath(); g.ellipse(x,y,rx,ry,rot,0,TAU); g.fill(); };
+    const poly=pts=>{ g.beginPath(); pts.forEach((p,i)=> i ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.closePath(); };
+
+    function drawFish(f,dt){
+      const L=f.len*Math.min(W,H*.8), w=L*.14, head=at(f,f.s);
+      // mouse repel: push away, then drift back to the path
+      let tx=0, ty=0, boost=1;
+      if(mouse){ const dx=head[0]+f.ox-mouse[0], dy=head[1]+f.oy-mouse[1], d=Math.hypot(dx,dy)||1;
+        if(d<110){ const k=(110-d)*.9; tx=f.ox+dx/d*k; ty=f.oy+dy/d*k; boost=2.4; } }
+      const e=1-Math.exp(-dt*(boost>1?3:.8));
+      f.ox+=(tx-f.ox)*e; f.oy+=(ty-f.oy)*e; f.s+=f.speed*boost*(1.15+.5*Math.sin(t*.9+f.len*40))*dt;
+
+      const spine=[], left=[], right=[];
+      for(let i=0;i<=N;i++){
+        const u=i/N, s=f.s-u*L, p=at(f,s), q=at(f,s+4), a=Math.atan2(q[1]-p[1],q[0]-p[0]);
+        const wave=Math.sin(f.s*TAU/(L*.7)-u*5)*w*.95*u*u;
+        const x=p[0]+f.ox-Math.sin(a)*wave, y=p[1]+f.oy+Math.cos(a)*wave;
+        const r=w*Math.max(.14, Math.sin(Math.PI*Math.min(1,u*.82+.14))**.9);
+        spine.push({x,y,a,r});
+        left.push([x-Math.sin(a)*r, y+Math.cos(a)*r]);
+        right.push([x+Math.sin(a)*r, y-Math.cos(a)*r]);
+      }
+      const nose=[spine[0].x+Math.cos(spine[0].a)*w*.8, spine[0].y+Math.sin(spine[0].a)*w*.8];
+      const body=[nose,...left,...right.reverse()];
+      g.save(); g.translate(14,20); poly(body); g.fillStyle='rgba(0,14,16,.35)'; g.fill(); g.restore();
+
+      // fins and tail
+      g.globalAlpha=.6;
+      const fin=spine[5];
+      for(const side of [-1,1]){
+        const a=fin.a+side*(2.2+Math.sin(t*3)*.18);
+        disc(fin.x+Math.cos(a)*w*1.25, fin.y+Math.sin(a)*w*1.25, w*.9, w*.36, a, f.base);
+      }
+      const end=spine[N], b=spine[N-3], ta=Math.atan2(end.y-b.y,end.x-b.x);
+      const tip=d=>[end.x+Math.cos(ta+d)*L*.25, end.y+Math.sin(ta+d)*L*.25];
+      poly([[b.x,b.y], tip(-.55), [end.x+Math.cos(ta)*L*.11, end.y+Math.sin(ta)*L*.11], tip(.55)]);
+      g.fillStyle=f.base; g.fill(); g.globalAlpha=1;
+
+      poly(body); g.fillStyle=f.base; g.fill();
+      g.save(); g.clip();
+      for(const [i,side,size] of f.at){ const p=spine[i];
+        disc(p.x-Math.sin(p.a)*side*w, p.y+Math.cos(p.a)*side*w, w*1.35*size, w*.85*size, p.a, f.spots); }
+      g.restore();
+      const h=spine[1];
+      for(const side of [-1,1]) disc(h.x-Math.sin(h.a)*side*h.r*.7, h.y+Math.cos(h.a)*side*h.r*.7, cell*.5, cell*.5, 0, '#10191b');
+    }
+
+    function draw(dt){
+      t+=dt;
+      g.setTransform(1,0,0,1,0,0);
+      const bg=g.createLinearGradient(0,0,low.width*.4,low.height);
+      bg.addColorStop(0,'#1d5a4c'); bg.addColorStop(.5,'#10423f'); bg.addColorStop(1,'#08262b');
+      g.fillStyle=bg; g.fillRect(0,0,low.width,low.height);
+      g.globalCompositeOperation='lighter';
+      for(const [vx,vy,alpha] of [[7,3,.24],[-4,6,.17]]){
+        g.save(); g.globalAlpha=alpha; const x=(t*vx)%128, y=(t*vy)%128;
+        g.translate(x,y); g.fillStyle=caustic; g.fillRect(-x,-y,low.width,low.height); g.restore();
+      }
+      g.globalCompositeOperation='source-over';
+      g.setTransform(dpr/grid,0,0,dpr/grid,0,0);   // draw in CSS px from here
+      g.globalCompositeOperation='lighter';
+      for(let i=0;i<6;i++){ const x=W*(.45+.4*Math.sin(t*.11+i*2.4)), y=H*(.3+.28*Math.cos(t*.09+i*1.7)), r=Math.min(W,H)*(.13+i%3*.05);
+        const p=g.createRadialGradient(x,y,0,x,y,r); p.addColorStop(0,'rgba(90,215,185,.2)'); p.addColorStop(1,'rgba(90,215,185,0)');
+        disc(x,y,r,r*.7,0,p); }
+      g.globalCompositeOperation='source-over';
+      fish.forEach(f=>drawFish(f,dt));
+
+      ripples=ripples.filter(r=>(r.age+=dt)<1.8);
+      for(const r of ripples){ g.lineWidth=cell; g.strokeStyle=`rgba(190,245,230,${.45*(1-r.age/1.8)})`;
+        g.beginPath(); g.arc(r.x,r.y,8+r.age*75,0,TAU); g.stroke(); }
+
+      const S=Math.min(W,H);
+      pads.forEach(([px,py,pr],i)=>{
+        const x=px*W+Math.sin(t*.5+i)*3, y=py*H+Math.cos(t*.4+i*2)*3, r=pr*S, notch=i*2.1+Math.sin(t*.3+i)*.08;
+        disc(x+8,y+12,r,r,0,'rgba(0,14,16,.3)');
+        const sh=g.createRadialGradient(x-r*.35,y-r*.35,0,x,y,r);
+        sh.addColorStop(0,'#94c96a'); sh.addColorStop(1,'#3d7b45');
+        g.fillStyle=sh; g.beginPath(); g.moveTo(x,y); g.arc(x,y,r,notch+.25,notch+TAU-.25); g.fill();
+        g.strokeStyle='rgba(200,235,150,.35)'; g.lineWidth=cell*.6; g.beginPath();
+        for(let k=1;k<8;k++){ const a=notch+k*TAU/8; g.moveTo(x,y); g.lineTo(x+Math.cos(a)*r*.85,y+Math.sin(a)*r*.85); }
+        g.stroke();
+      });
+      blooms.forEach(([px,py,pr],i)=>{
+        const x=px*W+Math.sin(t*.6+i*3)*2, y=py*H+Math.cos(t*.5+i)*2, r=pr*S;
+        for(let k=0;k<12;k++){ const a=k*TAU/8+(k>7?.4:0), d=k>7?r*.25:r*.6;
+          disc(x+Math.cos(a)*d, y+Math.sin(a)*d, r*.55, r*.27, a, k>7?'#f0a0a8':'#b8485f'); }
+        disc(x,y,r*.22,r*.22,0,'#f6d35a');
+      });
+      // hanging willow strands
+      g.lineCap='round';
+      for(let i=0;i<22;i++){
+        const x0=(i*.047+.01)*W*(i<16?.62:1), n=8+(i*7)%17;
+        for(let k=0;k<n;k++){
+          const x=x0+Math.sin(t*.8+i*.7+k*.22)*k*.7, y=k*cell*2.6, side=k%2?1:-1;
+          g.strokeStyle=k<n*.45?'#8fbd45':'#e0c84a'; g.lineWidth=cell*.8;
+          g.beginPath(); g.moveTo(x,y); g.lineTo(x+side*cell*1.3,y+cell*2); g.stroke();
+        }
+      }
+      // dragonfly
+      const fx=W*(.55+.3*Math.sin(t*.37)), fy=H*(.3+.16*Math.sin(t*.61)), flap=Math.abs(Math.sin(t*28));
+      for(const side of [-1,1]) disc(fx+side*cell*2.4, fy, cell*2.4, cell*(.3+flap), side*.3, 'rgba(220,250,255,.6)');
+      disc(fx,fy+cell,cell*.7,cell*2.6,0,'#48b9ff');
+      for(let i=0;i<70;i++){ const a=Math.sin(t*(.6+i%5*.2)+i*7);
+        if(a>.6) disc((i*.618%1)*W,(i*.377%1)*H,cell*.6,cell*.6,0,`rgba(225,255,245,${(a-.6)*1.8})`); }
+
+      // pixel-matrix look: blow up the tiny canvas, then lay dark gaps on top
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(low,0,0,low.width*grid,low.height*grid);
+      ctx.fillStyle=ctx.mask; ctx.fillRect(0,0,cv.width,cv.height);
+      // bloom: a tiny blurry copy added back as light (works without ctx.filter)
+      const gw=soft.width, gh=soft.height, sg=soft.getContext('2d');
+      sg.drawImage(low,0,0,gw,gh);
+      ctx.save(); ctx.imageSmoothingEnabled=true; ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.38;
+      ctx.drawImage(soft,0,0,gw,gh,0,0,low.width*grid,low.height*grid); ctx.restore();
+    }
+
+    function resize(){
+      W=box.clientWidth||1; H=box.clientHeight||1; dpr=Math.min(devicePixelRatio||1,2);
+      cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+      grid=Math.max(3,Math.round(cell*dpr));
+      low.width=Math.ceil(cv.width/grid); low.height=Math.ceil(cv.height/grid);
+      soft.width=Math.ceil(low.width/6); soft.height=Math.ceil(low.height/6);
+      const m=document.createElement('canvas'); m.width=m.height=grid;
+      const c=m.getContext('2d'); c.fillStyle='rgba(2,16,18,.5)'; c.fillRect(0,0,grid,grid);
+      c.globalCompositeOperation='destination-out'; c.beginPath(); c.arc(grid/2,grid/2,grid*.55,0,TAU); c.fill();
+      ctx.mask=ctx.createPattern(m,'repeat'); caustic=g.createPattern(tile,'repeat');
+      fish.forEach(makePath); draw(0);
+    }
+    function frame(now){ const dt=Math.min(.05,(now-last)/1000||0); last=now; draw(dt); raf=requestAnimationFrame(frame); }
+    function point(e){
+      const r=cv.getBoundingClientRect(); mouse=[e.clientX-r.left, e.clientY-r.top];
+      if(e.type==='pointerdown' || e.timeStamp-lastRip>160){ ripples.push({x:mouse[0],y:mouse[1],age:0}); lastRip=e.timeStamp; }
+    }
+    const leave=()=>{ mouse=null; };
+    const events=[['pointermove',point],['pointerdown',point],['pointerleave',leave],['pointerup',e=>{ if(e.pointerType!=='mouse') leave(); }],['pointercancel',leave]];
+    if(!still) events.forEach(([n,fn])=>cv.addEventListener(n,fn));
+    const ro=new ResizeObserver(resize); ro.observe(box); resize();
+    if(!still) raf=requestAnimationFrame(frame);
+    return { destroy(){ cancelAnimationFrame(raf); ro.disconnect(); events.forEach(([n,fn])=>cv.removeEventListener(n,fn)); cv.remove(); } };
+  }};
+
+  /* ---------------- ASCII / CANVAS ART GALLERY + FULLSCREEN VIEWER ----------------
+     To add a new piece later, replace one of the `blank` slots below with:
+       { id: 'my-art', index: '02', title: 'my piece', hint: '...', init: (el) => ({ destroy(){} }) }
+     Everything (strip card, hover-enlarge, fullscreen viewer) wires up automatically. */
+  (()=>{
+    const ART_PIECES = [
+      {
+        id: 'koi',
+        index: '01',
+        title: 'koi pond',
+        hint: 'move or tap to ripple',
+        init: (container) => window.KoiPond.init(container),
+      },
+      { id: 'blank-2', index: '02', blank: true },
+      { id: 'blank-3', index: '03', blank: true },
+      { id: 'blank-4', index: '04', blank: true },
+    ];
+
+    const track    = document.getElementById('artTrack');
+    const fs       = document.getElementById('artFullscreen');
+    const fsMount  = document.getElementById('artFsMount');
+    const fsTitle  = document.getElementById('artFsTitle');
+    const fsHint   = document.getElementById('artFsHint');
+    const fsClose  = document.getElementById('artFsClose');
+    if (!track || !fs || !fsMount || !window.KoiPond) return;
+
+    let activeFs = null;
+    let fsCleanupTimer = 0;
+    let lastTrigger = null;
+    let mountedCards = [];
+    let cardObserver = null;
+
+    function destroyGalleryInstances(){
+      if (cardObserver) { cardObserver.disconnect(); cardObserver = null; }
+      mountedCards.forEach(entry => {
+        if (entry.instance) { entry.instance.destroy(); entry.instance = null; }
+      });
+      mountedCards = [];
+    }
+
+    function openFullscreen(piece, trigger){
+      if (!piece || piece.blank || typeof piece.init !== 'function') return;
+      clearTimeout(fsCleanupTimer);
+      if (activeFs) { activeFs.destroy(); activeFs = null; }
+      fsMount.innerHTML = '';
+
+      fsTitle.innerHTML = '';
+      const idxSpan = document.createElement('span');
+      idxSpan.textContent = piece.index || '';
+      fsTitle.appendChild(idxSpan);
+      fsTitle.appendChild(document.createTextNode(piece.title || 'art'));
+      fsHint.textContent = piece.hint || '';
+      fsHint.hidden = !piece.hint;
+
+      lastTrigger = trigger || null;
+      fs.classList.add('open');
+      fs.setAttribute('aria-hidden', 'false');
+      window.siteScroll?.lock();
+      activeFs = piece.init(fsMount);
+      setTimeout(() => fsClose.focus({ preventScroll: true }), 40);
+    }
+
+    function closeFullscreen(){
+      if (!fs.classList.contains('open')) return;
+      fs.classList.remove('open');
+      fs.setAttribute('aria-hidden', 'true');
+      window.siteScroll?.unlock();
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus({ preventScroll: true });
+      }
+      clearTimeout(fsCleanupTimer);
+      fsCleanupTimer = setTimeout(() => {
+        if (activeFs) { activeFs.destroy(); activeFs = null; }
+        fsMount.innerHTML = '';
+      }, 380);
+    }
+
+    fsClose.addEventListener('click', closeFullscreen);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && fs.classList.contains('open')) closeFullscreen();
+    });
+
+    function createArtCard(piece, isDuplicate){
+      if (piece.blank) {
+        const el = document.createElement('div');
+        el.className = 'art-card is-blank';
+        if (isDuplicate) el.setAttribute('aria-hidden', 'true');
+
+        const idx = document.createElement('span');
+        idx.className = 'art-index';
+        idx.textContent = piece.index || '';
+        el.appendChild(idx);
+
+        const lbl = document.createElement('span');
+        lbl.className = 'art-blank-label';
+        lbl.textContent = 'blank';
+        el.appendChild(lbl);
+        return el;
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'art-card is-live';
+      btn.setAttribute('aria-label', `open ${piece.title} fullscreen`);
+      if (isDuplicate) btn.setAttribute('tabindex', '-1');
+
+      const mount = document.createElement('div');
+      mount.className = 'art-mount';
+      btn.appendChild(mount);
+
+      const idx = document.createElement('span');
+      idx.className = 'art-index';
+      idx.textContent = piece.index || '';
+      btn.appendChild(idx);
+
+      const meta = document.createElement('div');
+      meta.className = 'art-meta';
+      const title = document.createElement('span');
+      title.textContent = piece.title || '';
+      const hint = document.createElement('span');
+      hint.className = 'art-hint';
+      hint.textContent = 'fullscreen';
+      meta.appendChild(title);
+      meta.appendChild(hint);
+      btn.appendChild(meta);
+
+      btn.addEventListener('click', () => openFullscreen(piece, btn));
+      mountedCards.push({ el: btn, mount, piece, instance: null });
+      return btn;
+    }
+
+    function buildGallery(){
+      destroyGalleryInstances();
+      track.innerHTML = '';
+
+      const approxCardW = Math.max(160, window.innerHeight * 0.34) + 28;
+      const setW = ART_PIECES.length * approxCardW;
+      const repeats = Math.max(1, Math.ceil(window.innerWidth / setW));
+
+      // build two identical halves so @keyframes drift (-50%) loops seamlessly
+      for (let half = 0; half < 2; half++) {
+        for (let r = 0; r < repeats; r++) {
+          ART_PIECES.forEach(piece => {
+            track.appendChild(createArtCard(piece, half === 1 || r > 0));
+          });
+        }
+      }
+
+      // only keep live KoiPond canvases active while near the viewport
+      if ('IntersectionObserver' in window) {
+        cardObserver = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            const card = mountedCards.find(c => c.el === e.target);
+            if (!card) continue;
+            if (e.isIntersecting) {
+              if (!card.instance) card.instance = card.piece.init(card.mount);
+            } else if (card.instance) {
+              card.instance.destroy();
+              card.instance = null;
+            }
+          }
+        }, { rootMargin: '200px 260px' });
+        mountedCards.forEach(c => cardObserver.observe(c.el));
+      } else {
+        mountedCards.forEach(c => { c.instance = c.piece.init(c.mount); });
+      }
+    }
+
+    buildGallery();
+
+    // re-build only when viewport width crosses a repeat boundary
+    let lastW = window.innerWidth;
+    let resizeT = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(() => {
+        if (Math.abs(window.innerWidth - lastW) > 120) {
+          lastW = window.innerWidth;
+          buildGallery();
+        }
+      }, 260);
+    });
+  })();
+  </script>
 
 </body>
 </html>
